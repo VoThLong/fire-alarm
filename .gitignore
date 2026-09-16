@@ -1,0 +1,32 @@
+# West workspace metadata and downloaded projects
+/.west/
+/zephyr/
+/modules/
+/bootloader/
+/tools/
+
+# Project-local Python environment
+/.venv/
+__pycache__/
+*.py[cod]
+
+# Zephyr and CMake build output
+build/
+build-*/
+cmake-build-*/
+compile_commands.json
+
+# IDE-local files
+/.idea/
+/.vscode/
+*.iml
+
+# Local logs and temporary files
+*.log
+*.tmp
+*~
+
+# Local credentials and secrets
+/app/local/
+*.pem
+*.key
