@@ -1,0 +1,10 @@
+/*
+ * NUCLEO-WL55JC1 fire alarm application overlay.
+ *
+ * Intentionally left without hardware configuration.
+ * The upstream board configuration provides the console, LEDs, and radio.
+ * Sensor and local alarm peripherals will be added only after their
+ * electrical characteristics, connection diagram, and pinout are known.
+ */
+
+

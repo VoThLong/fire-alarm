@@ -38,12 +38,56 @@ fire-alarm_lorawan/
 Root project là manifest repository. Source Zephyr và các module được tải vào
 workspace nhưng không được commit vào Git.
 
-## Build và flash
+## Build
 
-Các lệnh build và flash sẽ được bổ sung sau khi được kiểm chứng trong workspace
-độc lập này.
+Application tối thiểu đã build thành công cho `rak3172/stm32wle5xx` với Zephyr
+v4.4.0 và SDK 1.0.1. Sau khi kích hoạt `.venv` và cấu hình SDK theo SETUP:
 
-## Tài liệu
+```bash
+west build -b rak3172/stm32wle5xx app -d build-app-explicit -- \
+  -DZephyr_DIR="$PWD/zephyr/share/zephyr-package/cmake" \
+  -DZEPHYR_MODULES="$PWD/modules/hal/cmsis_6;$PWD/modules/hal/stm32;$PWD/modules/lib/loramac-node"
+```
+
+Lệnh được chạy từ root project. Danh sách module tường minh tránh nhận nhầm
+manifest repository thành module vì Zephyr core nằm trong thư mục `zephyr/`.
+
+Kết quả application tối thiểu: Flash 15.844 byte, RAM 4.352 byte.
+
+## Flash
+
+RAK3172 chưa nạp thành công. Nucleo đã flash scaffold từ CLion qua
+ST-LINK tích hợp và xác nhận UART; xem SETUP/WORKLOG.
+
+## Target demo NUCLEO-WL55JC1
+
+Scaffold đã build thành công trên Zephyr v4.4.0 với target
+`nucleo_wl55jc/stm32wl55xx`, dùng SDK 1.0.1 và ba module hiện có.
+Không thay thế việc kiểm chứng phần cứng RAK3172. Từ root, khi `.venv` đã
+activate và West local CMake defaults đã thiết lập theo SETUP:
+
+```bash
+west build -b nucleo_wl55jc/stm32wl55xx app -d build-nucleo-app
+```
+
+Kết quả: Flash 16768 byte, RAM 4352 byte. Build RAK vẫn giữ riêng;
+West mặc định đã đổi sang Nucleo ngày 2026-09-17. `app/build` dùng Nucleo;
+cache RAK trước đó giữ trong `app/build-rak3172-20260917`. Lệnh build mặc
+định CLion qua West đã kiểm chứng trên terminal, chưa kiểm chứng giao diện.
+Đã flash scaffold và xác nhận UART qua log người dùng; chưa kiểm chứng
+runtime LoRaWAN trên Nucleo.
+
+Application dùng tên CMake chung `fire_alarm_lorawan`. Hai overlay
+`app/boards/rak3172.overlay` và `app/boards/nucleo_wl55jc.overlay` hiện
+chỉ là chú thích, không cấu hình cảm biến/còi. prj.conf đã bật LoRaWAN
+LoRaMac-node/AS923 và build đạt trên Nucleo: FLASH 52 KiB/RAM 10944 byte.
+Các số trên là mốc build ban đầu. main.c hiện đã khởi động Settings,
+LoRaWAN Class A, join OTAA và gửi một uplink unconfirmed FPort 2.
+TTN đã xác nhận nhận payload test trên AS923-2 ngày 2026-09-17.
+Main/workqueue stack đều 2048 byte; chưa kiểm chứng downlink hoặc nonce
+persistence qua mất nguồn. Không có logic cảm biến/còi.
+
+## Tài liệu chi tiết
 
 - [Thiết lập môi trường](docs/SETUP.md)
 - [Nhật ký thực hiện](docs/WORKLOG.md)

@@ -1,0 +1,7 @@
+/*
+ * RAK3172 fire alarm application overlay.
+ *
+ * Intentionally left without hardware configuration.
+ * Sensor and local alarm peripherals will be added only after their
+ * electrical characteristics, connection diagram, and pinout are known.
+ */

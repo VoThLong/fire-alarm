@@ -17,8 +17,8 @@ cmake-build-*/
 compile_commands.json
 
 # IDE-local files
-/.idea/
-/.vscode/
+.idea/
+.vscode/
 *.iml
 
 # Local logs and temporary files
