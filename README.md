@@ -1,5 +1,13 @@
 # RAK3172 Fire Alarm
 
+## Clone và dựng trên máy khác
+
+Theo [hướng dẫn dựng mới](docs/GETTING_STARTED.md): clone repository,
+tạo .venv, cấu hình west root, west update, cài Python dependencies,
+chọn SDK 1.0.1, tạo credential local của device riêng rồi build/flash.
+Không copy workspace hay credential của tác giả. Hướng dẫn gồm setup
+CLI để build/flash và phân biệt demo Nucleo với target RAK; không yêu cầu IDE.
+
 Bài tập chuông báo cháy sử dụng module RAK3172 và Zephyr RTOS.
 
 Project hiện ở giai đoạn thiết lập workspace, kiểm chứng board và thử nghiệm
@@ -56,7 +64,7 @@ Kết quả application tối thiểu: Flash 15.844 byte, RAM 4.352 byte.
 
 ## Flash
 
-RAK3172 chưa nạp thành công. Nucleo đã flash scaffold từ CLion qua
+RAK3172 chưa nạp thành công. Nucleo đã flash qua West và
 ST-LINK tích hợp và xác nhận UART; xem SETUP/WORKLOG.
 
 ## Target demo NUCLEO-WL55JC1
@@ -72,10 +80,8 @@ west build -b nucleo_wl55jc/stm32wl55xx app -d build-nucleo-app
 
 Kết quả: Flash 16768 byte, RAM 4352 byte. Build RAK vẫn giữ riêng;
 West mặc định đã đổi sang Nucleo ngày 2026-09-17. `app/build` dùng Nucleo;
-cache RAK trước đó giữ trong `app/build-rak3172-20260917`. Lệnh build mặc
-định CLion qua West đã kiểm chứng trên terminal, chưa kiểm chứng giao diện.
-Đã flash scaffold và xác nhận UART qua log người dùng; chưa kiểm chứng
-runtime LoRaWAN trên Nucleo.
+cache RAK trước đó giữ trong `app/build-rak3172-20260917`. Các số trên là
+mốc scaffold ban đầu; trạng thái mới nhất bên dưới đã có OTAA/uplink TTN.
 
 Application dùng tên CMake chung `fire_alarm_lorawan`. Hai overlay
 `app/boards/rak3172.overlay` và `app/boards/nucleo_wl55jc.overlay` hiện
@@ -90,5 +96,6 @@ persistence qua mất nguồn. Không có logic cảm biến/còi.
 ## Tài liệu chi tiết
 
 - [Thiết lập môi trường](docs/SETUP.md)
+- [Dựng từ bản clone mới](docs/GETTING_STARTED.md)
 - [Nhật ký thực hiện](docs/WORKLOG.md)
 - [Kiến trúc hệ thống](docs/ARCHITECTURE.md)

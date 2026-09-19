@@ -1671,3 +1671,52 @@ Không tự sửa formatter chung của TTN application. Chưa kiểm downlink,
 DevNonce persistence bằng đối chiếu nonce qua reset/mất nguồn hoặc RAK.
 README/SETUP/ARCHITECTURE cập nhật ngay; git status kiểm trước/sau,
 git diff --check đạt. Trợ lý không build/flash mới, stage hay commit.
+
+### 2026-09-17 20:21 ICT — Hướng dẫn người khác dựng từ clone mới
+
+Người dùng đã commit mốc LoRaWAN:
+76a25518b960662be13c9a81087cfe9fb2c0c576, message
+feat: validate WL55 LoRaWAN Class A OTAA uplink on TTN.
+Push đầu tiên lỗi No configured push destination. Tại bước này kiểm
+read-only thấy main theo dõi origin/main, remote
+git@github.com:VoThLong/fire-alarm.git, worktree sạch trước sửa tài liệu.
+Không thực hiện push trong bước này.
+
+Người dùng yêu cầu tài liệu cho người clone. Thêm GETTING_STARTED.md:
+prerequisites/SDK, clone/venv, root West metadata, update/packages,
+local SDK/module/board defaults, credential riêng, build/flash/UART,
+TTN/CLion và giới hạn đã kiểm chứng. README/SETUP liên kết vào hướng dẫn.
+Không thêm secret/script tự flash; template credential chưa điền không
+được coi là buildable. Không tuyên bố fresh-machine flow đã test toàn bộ.
+
+Đọc source west 1.5.0 Init.local: topdir=manifest_dir.parent; xác nhận
+west init -l . không phù hợp topology root. Kiểm cách khởi tạo metadata
+trong thư mục /tmp mới, không động tới workspace hiện tại:
+
+```bash
+task_setup_check=$(mktemp -d /tmp/fire-alarm-setup-check.XXXXXX)
+mkdir "$task_setup_check/.west"
+cd "$task_setup_check"
+/home/dashtrad/Documents/fire-alarm_lorawan/.venv/bin/west config --local manifest.path .
+/home/dashtrad/Documents/fire-alarm_lorawan/.venv/bin/west config --local manifest.file west.yml
+/home/dashtrad/Documents/fire-alarm_lorawan/.venv/bin/west topdir
+/home/dashtrad/Documents/fire-alarm_lorawan/.venv/bin/west config --local manifest.path
+```
+
+Exit 0, topdir /tmp/fire-alarm-setup-check.F6kkoP, manifest.path=.
+Thư mục kiểm tra được giữ, không xóa dữ liệu. Các lệnh build/update/package
+dựa trên mốc đã chạy thành công; chưa clone/tải lại toàn bộ dependency
+hoặc test trên máy khác. Đối chiếu trang SDK chính thức về SDK1.0.1,
+setup và ZEPHYR_SDK_INSTALL_DIR. git diff --check đạt; kiểm git status
+trước/sau. Chưa stage/commit hoặc thay config/source/phần cứng.
+
+### 2026-09-17 — Hướng dẫn dựng mới trung lập, không yêu cầu IDE
+
+Theo yêu cầu người dùng, bỏ mục CLion khỏi GETTING_STARTED, thay bằng
+workflow terminal mới. Đường dẫn SDK cá nhân được thay bằng ví dụ
+$HOME/zephyr-sdk-1.0.1 và giải thích phải dùng nơi đã cài thực tế. PWD
+tạo đường dẫn theo root clone, không cố định username hoặc máy tác giả.
+README cũng bỏ yêu cầu/thao tác IDE và làm rõ các số scaffold là lịch sử.
+Giữ đường dẫn máy gốc trong WORKLOG/SETUP như bằng chứng đã chạy, không
+coi chúng là hướng dẫn portable. Không cài SDK, thay source hoặc build.
+Kiểm tra diff/đường dẫn cá nhân trong GETTING_STARTED; chưa commit/push.

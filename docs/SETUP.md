@@ -1,5 +1,9 @@
 # Thiết lập môi trường
 
+Người dựng project từ bản clone mới: bắt đầu tại
+[GETTING_STARTED.md](GETTING_STARTED.md). Tài liệu này giữ chi tiết môi
+trường máy gốc và các mốc đã kiểm chứng, không chạy tuần tự mọi block lịch sử.
+
 ## Workspace
 
 Project sử dụng west workspace độc lập tại:
@@ -123,9 +127,8 @@ west.yml
 ```
 
 Không dùng `west init -l .` trực tiếp trong root project cho topology này vì
-chế độ local manifest sẽ đặt `.west/` ở thư mục cha. Quy trình tái tạo chuẩn
-trên máy mới sẽ được hoàn thiện sau khi toàn bộ bước `west update` được kiểm
-chứng.
+chế độ local manifest sẽ đặt `.west/` ở thư mục cha. Quy trình root metadata
+và cấu hình portable nằm trong GETTING_STARTED.md.
 
 Tải Zephyr và các module theo manifest:
 
