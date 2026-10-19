@@ -1720,3 +1720,103 @@ README cũng bỏ yêu cầu/thao tác IDE và làm rõ các số scaffold là l
 Giữ đường dẫn máy gốc trong WORKLOG/SETUP như bằng chứng đã chạy, không
 coi chúng là hướng dẫn portable. Không cài SDK, thay source hoặc build.
 Kiểm tra diff/đường dẫn cá nhân trong GETTING_STARTED; chưa commit/push.
+
+### 2026-09-28 — Kiểm tra target RAK11720/Apollo3 Blue
+
+Người dùng kiểm tra `west boards`: Zephyr v4.4.0 nhận board `rak11720`,
+canonical target `rak11720/apollo3_blue`. Board metadata khai báo 384 KiB
+RAM, 976 KiB application flash, UART/GPIO/SPI/I2C/LoRa. Devicetree dùng
+Ambiq Apollo3 Blue, SX1262 ngoài qua SPI1, alias `lora0`, antenna enable,
+DIO2 RF switch và DIO3 TCXO 3.3 V; có storage partition 16 KiB.
+
+Lệnh đọc defconfig của người dùng gõ thiếu chữ `g` (`rak11720_defconfi`),
+nên sed lỗi file không tồn tại; file đúng là `rak11720_defconfig`.
+
+Build thực tế:
+
+```bash
+west build -b rak11720/apollo3_blue app -d build-rak11720
+```
+
+Build dừng tại Kconfig warnings: AMBIQ_HAL và các option GPIO/STIMER/SPIC/
+BLEIF bị select nhưng direct dependency có `&& 0`. Nguyên nhân: manifest
+project chỉ tải cmsis_6, hal_stm32, loramac-node và local
+`ZEPHYR_MODULES` chỉ liệt kê ba module đó; `hal_ambiq` không hiện diện.
+Không giảm Kconfig warning thành non-fatal vì đó không sửa dependency.
+
+Kiểm `zephyr/west.yml` tại tag v4.4.0: module cần thêm là `hal_ambiq`,
+path `modules/hal/ambiq`, revision
+`21565be7baa02f03d27a734bf9939c0dcb3cfec9`. Chưa thấy bằng chứng cần
+module mới nào khác cho board/SX1262/LoRaMac-node ở bước này; driver
+SX1262 đã do core + loramac-node hiện có cung cấp. Chưa sửa west.yml,
+chưa west update, chưa đổi local CMake args, chưa build lại/flash/commit.
+Chờ người dùng duyệt thay đổi dependency và cấu hình local.
+
+### 2026-09-28 — Build RAK11720 lần hai dùng sai Python/SDK environment
+
+Sau khi người dùng thêm `hal_ambiq`, `west update` tải đúng revision
+21565be7baa02f03d27a734bf9939c0dcb3cfec9; module detached HEAD sạch.
+Người dùng thêm path Ambiq vào local `ZEPHYR_MODULES`, đủ bốn module.
+
+Build lại `build-rak11720` dừng sớm ở snippets schema validation với
+`jsonschema.exceptions.SchemaError`; chưa tới Kconfig/Ambiq compilation.
+Log CMake chỉ ra `WEST_PYTHON=/usr/bin/python` và
+`-DZEPHYR_SDK_INSTALL_DIR=` rỗng. Kiểm read-only xác nhận shell thực tế:
+
+```text
+python=/usr/bin/python
+west=/home/dashtrad/.local/bin/west
+system jsonschema=2.6.0
+.venv jsonschema=4.26.0
+ZEPHYR_SDK_INSTALL_DIR=<empty>
+```
+
+Prompt hiển thị tên virtual environment nhưng PATH không trỏ vào `.venv`;
+không coi prompt là bằng chứng activation. Schema error phát sinh từ
+jsonschema 2.6.0 cũ của system/user environment, không phải board hoặc
+hal_ambiq. Local build.cmake-args bị ghi SDK path rỗng vì biến môi trường
+không được export khi tạo chuỗi. Chưa sửa package system, không pin/hạ
+jsonschema và không xóa build. Cần kích hoạt đúng `.venv`, export SDK
+path thực rồi ghi lại local CMake args trước khi build tiếp.
+
+Người dùng kích hoạt lại `.venv`, export SDK 1.0.1 và ghi lại local
+CMake args với đủ cmsis_6, hal_ambiq, hal_stm32, loramac-node. Lần chạy
+không `--cmake` gặp `build.ninja: No such file` vì configure trước đã
+thất bại. Lần `--cmake` tiếp theo đổi compiler host cũ sang ARM GCC;
+CMake tự xóa/tạo lại cache nhưng lượt configure nội bộ mất BOARD, nên
+dừng với `BOARD is not being defined`. Không xóa source/build thủ công.
+
+### 2026-09-28 14:07 ICT — RAK11720 LoRaMac-node build thành công
+
+Người dùng chạy lại với `.venv/bin/west`, SDK và modules đúng. Build
+directory thực tế gõ là `build-rak1172` (thiếu số 0); giữ nguyên vì chỉ
+là tên output, target trong cache vẫn chính xác:
+
+```bash
+.venv/bin/west build --cmake \
+  -b rak11720/apollo3_blue \
+  app \
+  -d build-rak1172
+```
+
+CMake nhận Python .venv, Zephyr 4.4.0, SDK/toolchain 1.0.1 và ARM GCC
+14.3.0. Configure/build exit 0, 214 steps. Memory: FLASH 76144 byte /
+976 KiB (7.62%), RAM 25848 byte / 320 KiB (7.89%), ITCM 0 / 64 KiB.
+
+Kiểm tra generated artifact read-only:
+
+```bash
+rg -n '^(CONFIG_AMBIQ_HAL|CONFIG_LORA_MODULE_BACKEND_LORAMAC_NODE|CONFIG_LORAWAN|CONFIG_LORAWAN_REGION_AS923|CONFIG_LORAWAN_NVM_SETTINGS|CONFIG_SETTINGS_NVS|CONFIG_MAIN_STACK_SIZE|CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE)=' build-rak1172/zephyr/.config
+rg -n -A 2 '^build .*RegionAS923\.c\.obj:' build-rak1172/build.ninja
+rg -n 'BOARD:' build-rak1172/CMakeCache.txt
+git check-ignore -v build-rak1172/zephyr/zephyr.elf modules/hal/ambiq
+```
+
+Xác nhận AMBIQ_HAL=y, LoRaMac-node=y, LoRaWAN/AS923/NVM/Settings NVS=y,
+main/workqueue stack 2048. Compile RegionAS923.c có
+CHANNEL_PLAN_GROUP_AS923_2. Cache BOARD/CACHED_BOARD đúng
+rak11720/apollo3_blue. Build output và downloaded module đều bị ignore.
+Chưa có app/boards/rak11720.overlay riêng; board upstream cung cấp radio
+SX1262/pin/flash layout. Build mới chỉ chứng minh compile/link, chưa
+flash, UART, NVS runtime, OTAA hoặc uplink trên RAK11720. Không đọc/thay
+credential local, không stage/commit.

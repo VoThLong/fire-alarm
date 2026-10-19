@@ -28,5 +28,6 @@ compile_commands.json
 
 # Local credentials and secrets
 /app/local/
+/app-rak11720/local/
 *.pem
 *.key

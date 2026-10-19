@@ -12,7 +12,9 @@ manifest:
       import:
         name-allowlist:
           - cmsis_6
+          - hal_ambiq
           - hal_stm32
+          - lora-basics-modem
           - loramac-node
 
   self:

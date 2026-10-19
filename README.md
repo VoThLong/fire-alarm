@@ -1,4 +1,10 @@
-# RAK3172 Fire Alarm
+# Fire Alarm: RAK3172 and RAK11720
+
+This repository contains two separate Zephyr applications. `app/` is the
+RAK3172 LoRaMac-node application. [app-rak11720](app-rak11720/README.md) is the
+RAK11720 LoRa Basics Modem application with direct OTAA/uplink calls. Its build
+passes, while operation on RAK11720 hardware is still unverified. Build each
+application in its own output directory.
 
 ## Clone và dựng trên máy khác
 
@@ -35,6 +41,7 @@ TDoA hay workspace Zephyr learning.
 fire-alarm_lorawan/
 ├── .west/
 ├── app/
+├── app-rak11720/
 ├── docs/
 ├── modules/
 ├── zephyr/
