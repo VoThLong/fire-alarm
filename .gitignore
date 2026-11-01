@@ -1,12 +1,12 @@
-# West workspace metadata and downloaded projects
-/.west/
-/zephyr/
-/modules/
-/bootloader/
-/tools/
+# West workspace metadata and downloaded projects (not committed)
+/firmware/.west/
+/firmware/zephyr/
+/firmware/modules/
+/firmware/bootloader/
+/firmware/tools/
 
 # Project-local Python environment
-/.venv/
+/firmware/.venv/
 __pycache__/
 *.py[cod]
 
@@ -19,6 +19,7 @@ compile_commands.json
 # IDE-local files
 .idea/
 .vscode/
+.cache/
 *.iml
 
 # Local logs and temporary files
@@ -26,8 +27,7 @@ compile_commands.json
 *.tmp
 *~
 
-# Local credentials and secrets
-/app/local/
-/app-rak11720/local/
+# Local credentials and secrets: any "local/" directory is machine-only
+local/
 *.pem
 *.key
