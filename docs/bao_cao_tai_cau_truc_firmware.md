@@ -110,8 +110,10 @@ west build -d build/rak11720 rak11720
   dời sang `docs/web/` (2026-11-02); báo cáo thật của team server/web
   (`Server_port_report.md`, 113 dòng) đã được hợp nhất về `docs/web/`,
   xóa placeholder trùng mục đích.
-- [ ] Chuyển `docs/firmware/` về `firmware/docs/` khi team đồng thuận
-  nguyên tắc "mỗi mảng tự chứa tài liệu của mình".
+- [x] Vị trí tài liệu firmware — chốt 2026-11-02: giữ nguyên `docs/<tên mảng>/`
+  tại root (`docs/firmware/`, `docs/web/`, sau này `docs/pcb/`); báo cáo
+  bring-up RAK11720 đặt tại `docs/firmware/bao_cao_bringup_rak11720.md`.
+  Không chuyển về `firmware/docs/`.
 - [ ] `SETUP.md`, `ARCHITECTURE.md`: nội dung chi tiết còn mô tả cấu trúc
   cũ (đã có banner cảnh báo ở đầu file); nên cập nhật dần.
 - [ ] Phần cứng: flash RAK3172 thật; verify RAK11720 trên board (UART,
