@@ -119,6 +119,11 @@ int main(void)
 	}
 
 	smtc_modem_hal_init(radio);
+	/* LBM instantiates modem_radio with a NULL radio context for SX126X and
+	 * the Zephyr glue never registers it. Without this call the first radio
+	 * access jumps through a NULL pointer (Usage Fault, PC=0).
+	 */
+	smtc_modem_set_radio_context(radio);
 #if !HAS_LOCAL_CREDENTIALS
 	printk("No RAK11720 credentials; modem not started\n");
 	return 0;
