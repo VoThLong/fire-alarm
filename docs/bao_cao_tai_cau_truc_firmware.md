@@ -106,9 +106,10 @@ west build -d build/rak11720 rak11720
 
 ## 5. Việc còn lại
 
-- [ ] `docs/firmware/VPS_Server.md` bị xóa khỏi working tree bởi người
-  khác trong lúc làm việc (không thuộc phạm vi đợt này) — cần chủ sở hữu
-  xác nhận; thư mục `docs/web/` mới xuất hiện chưa được commit.
+- [x] `docs/firmware/VPS_Server.md` — placeholder rỗng đã được chủ sở hữu
+  dời sang `docs/web/` (2026-11-02); báo cáo thật của team server/web
+  (`Server_port_report.md`, 113 dòng) đã được hợp nhất về `docs/web/`,
+  xóa placeholder trùng mục đích.
 - [ ] Chuyển `docs/firmware/` về `firmware/docs/` khi team đồng thuận
   nguyên tắc "mỗi mảng tự chứa tài liệu của mình".
 - [ ] `SETUP.md`, `ARCHITECTURE.md`: nội dung chi tiết còn mô tả cấu trúc
