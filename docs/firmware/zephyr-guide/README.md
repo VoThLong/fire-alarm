@@ -19,7 +19,7 @@ Tài liệu ưu tiên trả lời câu hỏi **"Vì sao hệ thống được th
 
 ---
 
-## Mục lục 7 chương
+## Mục lục 8 chương
 
 | Chương | Tiêu đề | Tóm tắt nội dung chính |
 | :---: | :--- | :--- |
@@ -30,6 +30,7 @@ Tài liệu ưu tiên trả lời câu hỏi **"Vì sao hệ thống được th
 | **05** | [Các cơ chế Kernel thường dùng](05_cac_co_che_kernel.md) | Thread, Timer (`k_timer`), Workqueue (`k_work`), Semaphore (`k_sem`), Message Queue (`k_msgq`); bảng hướng dẫn chọn cơ chế phù hợp và kiến trúc hướng sự kiện cho cảm biến báo cháy. |
 | **06** | [Quan sát và tìm lỗi (Debugging & Logging)](06_quan_sat_va_tim_loi.md) | Đọc build output (RAM/Flash), kiểm tra `.config` và `zephyr.dts`, UART console, logging subsystem, tra cứu mã lỗi POSIX errno, chẩn đoán lỗi stack overflow (MPU fault) và quy trình 5 bước gỡ lỗi. |
 | **07** | [Áp dụng vào project (RAK3172 & RAK11720)](07_ap_dung_vao_project.md) | Phân tích chi tiết mã nguồn hai ứng dụng `rak3172/` và `rak11720/`, khác biệt về SoC/Radio/LoRaWAN backend, cơ chế NVS context/entropy ChaCha20, bảng trạng thái kiểm chứng thực tế và lộ trình nâng cao. |
+| **08** | [Vòng đời Build — Flash — Console](08_build_flash_console.md) | Bản đồ lệnh West (setup/hàng ngày/điều tra), hai pha configure-compile của `west build`, build directory như bộ nhớ đệm (flag `-d/-b/--/-t/--pristine`), `west flash` qua runner, UART console bằng picocom, và bảng sự cố build/nạp của dự án. |
 
 ---
 
@@ -43,6 +44,7 @@ flowchart TD
     C4 --> C5["Chương 5: Các cơ chế Kernel (Timer, Work, Sem, Queue)"]
     C5 --> C6["Chương 6: Logging, Build Report & Chẩn đoán lỗi"]
     C6 --> C7["Chương 7: Đọc hiểu và phân tích rak3172/ & rak11720/"]
+    C7 --> C8["Chương 8: Vòng đời Build — Flash — Console"]
 
     subgraph CoreFoundations ["Nền tảng lý thuyết hệ điều hành"]
         C1
@@ -59,8 +61,9 @@ flowchart TD
         C6
     end
 
-    subgraph CaseStudies ["Thực chiến mã nguồn dự án"]
+    subgraph CaseStudies ["Thực chiến mã nguồn dự án & vận hành"]
         C7
+        C8
     end
 ```
 
@@ -88,7 +91,7 @@ flowchart TD
 
 ## Hướng dẫn đọc tài liệu hiệu quả
 
-1. **Đọc tuần tự từ Chương 1 đến Chương 7**: Các chương được thiết kế có tính kế thừa; thuật ngữ xuất hiện ở chương sau đã được định nghĩa ở chương trước.
+1. **Đọc tuần tự từ Chương 1 đến Chương 8**: Các chương được thiết kế có tính kế thừa; thuật ngữ xuất hiện ở chương sau đã được định nghĩa ở chương trước.
 2. **Đối chiếu song song với mã nguồn**: Mỗi chương đều dẫn link trực tiếp tới các file cấu hình và file code trong thư mục [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) và [rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/). Hãy mở các file này trong trình soạn thảo để quan sát.
 3. **Thực hiện câu hỏi tự kiểm tra**: Cuối mỗi chương có từ 3–5 câu hỏi kèm gợi ý trả lời để củng cố kiến thức trước khi chuyển sang chương mới.
 4. **Không copy/paste thông tin nhạy cảm**: Tuyệt đối không lưu các khóa mạng LoRaWAN (AppKey, NwkKey) hay DevEUI của thiết bị thực vào tài liệu hoặc commit lên Git công khai.

@@ -277,5 +277,5 @@ Sau khi đã nắm vững toàn bộ kiến thức đại cương trong 7 chươ
 
 ---
 
-| [← Chương 6: Quan sát và tìm lỗi](06_quan_sat_va_tim_loi.md) | [Mục lục tổng quan](README.md) |
-| :--- | :---: |
+| [← Chương 6: Quan sát và tìm lỗi](06_quan_sat_va_tim_loi.md) | [Mục lục tổng quan](README.md) | [Chương 8: Vòng đời Build — Flash — Console →](08_build_flash_console.md) |
+| :--- | :---: | ---: |
