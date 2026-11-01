@@ -1,13 +1,49 @@
 # Thiết lập môi trường
 
-> **Lưu ý 2026-11-02:** tài liệu này viết trước khi tái cấu trúc — mọi
-> đường dẫn `app/`, `app-rak11720/` và các lệnh `west config` default
-> board/`Zephyr_DIR` trong đây đã lỗi thời. Lệnh hiện hành xem
-> [GETTING_STARTED.md](GETTING_STARTED.md) và `firmware/README.md`.
+## Môi trường hiện hành (sau tái cấu trúc 2026-11-02)
 
-Người dựng project từ bản clone mới: bắt đầu tại
-[GETTING_STARTED.md](GETTING_STARTED.md). Tài liệu này giữ chi tiết môi
-trường máy gốc và các mốc đã kiểm chứng, không chạy tuần tự mọi block lịch sử.
+Workspace west nằm ở `firmware/` (không còn ở root repo). Người dựng từ
+bản clone mới: làm theo [GETTING_STARTED.md](GETTING_STARTED.md). Trạng
+thái môi trường máy gốc hiện tại:
+
+- Hai app: `firmware/rak3172/` (LoRaMac-node) và `firmware/rak11720/`
+  (LoRa Basics Modem); build output ở `firmware/build/<app>/`.
+- `.venv` nằm trong `firmware/.venv`, đã dựng lại ngày 2026-11-02 sau khi
+  dời thư mục (venv không relocatable — script trong `.venv/bin` trỏ
+  shebang đường dẫn tuyệt đối cũ): `west==1.5.0` +
+  `zephyr/scripts/requirements.txt`.
+- `.west/config` chỉ còn `[manifest]`, `[zephyr]` và SDK args của máy —
+  không còn board mặc định, `Zephyr_DIR` hay `ZEPHYR_MODULES` chung:
+
+```ini
+[manifest]
+path = .
+file = west.yml
+
+[zephyr]
+base = zephyr
+
+[build]
+cmake-args = -DZEPHYR_SDK_INSTALL_DIR=/home/dashtrad/zephyr-sdks/zephyr-sdk-1.0.1 -DZEPHYR_TOOLCHAIN_VARIANT=zephyr
+```
+
+- `west zephyr-export` đã chạy một lần trên máy này; thay thế hoàn toàn
+  cho `-DZephyr_DIR` mà các mốc lịch sử bên dưới phải dùng.
+- Build hiện hành (từ `firmware/`, venv đã activate):
+
+```bash
+west build -d build/rak3172  rak3172    # FLASH 67348 / RAM 12224
+west build -d build/rak11720 rak11720   # FLASH 48812 / RAM 25224
+```
+
+Mọi section bên dưới là **lịch sử các mốc kiểm chứng theo cấu trúc cũ**
+(root workspace, thư mục `app/`, west defaults dùng chung) — giữ nguyên
+làm tham chiếu, không chạy tuần tự. Các bài học kỹ thuật trong đó (MPU
+fault, AS923 Group 2, NVS, pyOCD, HydraBus) vẫn giữ nguyên giá trị.
+
+---
+
+## Lịch sử — các mốc kiểm chứng theo cấu trúc cũ
 
 ## Workspace
 

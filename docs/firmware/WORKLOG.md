@@ -1820,3 +1820,61 @@ Chưa có app/boards/rak11720.overlay riêng; board upstream cung cấp radio
 SX1262/pin/flash layout. Build mới chỉ chứng minh compile/link, chưa
 flash, UART, NVS runtime, OTAA hoặc uplink trên RAK11720. Không đọc/thay
 credential local, không stage/commit.
+
+## 2026-11-02
+
+### 00:45 ICT — Tái cấu trúc firmware: tách hai app thành hai thư mục độc lập
+
+Bối cảnh: repo chuyển sang layout chung web/firmware/pcb (dời vào
+`firmware/` ngày 2026-11-01); trước đó hai app dùng chung west defaults
+(board, `Zephyr_DIR`, `ZEPHYR_MODULES` trong `.west/config`), app-rak11720
+phải build bằng cmake thủ công. Thực hiện ba commit:
+
+- `aab8b66` — dọn sót lần dời: gỡ `app/west.yml` cũ còn trong index,
+  `.gitignore` gốc chuyển sang layout `firmware/` (thêm pattern `local/`
+  mọi cấp), xóa `.idea/` và `.cache/clangd/` trong app.
+- `9dd86e7` — tái cấu trúc chính: `git mv app/ → rak3172/`,
+  `app-rak11720/ → rak11720/`; mỗi app tự khai báo `BOARD` mặc định
+  (`if(NOT BOARD)`) và `set(ZEPHYR_MODULES ...)` tường minh trong
+  CMakeLists của mình; `.west/config` chỉ còn SDK args của máy;
+  `rak3172/src/main.c` thêm guard `__has_include` credentials theo mẫu
+  rak11720; README firmware thành bản đồ + README riêng từng app;
+  GETTING_STARTED viết lại theo luồng mới.
+- `c770984` — root README mô tả repo 3 mảng + báo cáo
+  `docs/bao_cao_tai_cau_truc_firmware.md`.
+
+Sự cố xử lý trong đợt này:
+
+1. `.venv` hỏng sau khi dời thư mục (`bad interpreter` — shebang trong
+   `.venv/bin` nhúng đường dẫn tuyệt đối cũ). Đã dựng lại
+   `firmware/.venv`: west 1.5.0 + `zephyr/scripts/requirements.txt`.
+   Bài học: venv không relocatable; dời workspace là phải dựng lại venv
+   và chạy lại `west zephyr-export`.
+2. Build lần đầu bằng `ZEPHYR_EXTRA_MODULES` fail với
+   "recursive 'source' of 'Kconfig.zephyr'": west auto-discovery đăng ký
+   manifest repository (`self: path: .`) thành một module. Chuyển sang
+   `set(ZEPHYR_MODULES ...)` tường minh trong CMakeLists của từng app —
+   vừa cung cấp đúng module vừa tắt auto-discovery;
+   `ZEPHYR_EXTRA_MODULES` không tắt được cơ chế này.
+3. `west zephyr-export` thay thế hoàn toàn cho `-DZephyr_DIR` trong mọi
+   lệnh/tài liệu.
+
+Build đã kiểm chứng sau tái cấu trúc (máy gốc, không đổi logic):
+
+- `west build -d build/rak3172 rak3172` → `rak3172/stm32wle5xx`, FLASH
+  67348 / RAM 12224.
+- `west build -d build/rak11720 rak11720` → `rak11720/apollo3_blue`,
+  FLASH 48812 / RAM 25224.
+- rak3172 build khi tạm thời chưa có `rak3172/local/` → FLASH 60372,
+  firmware sẽ dừng trước khi join; credentials đã trả về chỗ cũ sau kiểm
+  chứng.
+- `west build -b nucleo_wl55jc/stm32wl55xx -d build/rak3172-nucleo
+  rak3172` → FLASH 67640. Thư mục build thử nghiệm đã xóa sau kiểm chứng.
+
+Không verify hardware mới trong đợt này; mốc Nucleo/TTN 2026-09-17 giữ
+nguyên giá trị và không bị coi là xác nhận RAK. Docs: ARCHITECTURE.md
+viết lại theo hai app, SETUP.md thêm phần "Môi trường hiện hành" và đánh
+dấu phần lịch sử, zephyr-guide cập nhật toàn bộ đường dẫn/anchor số dòng,
+GETTING_STARTED thêm mục xử lý sự cố thường gặp. VPS_Server.md được chuyển
+sang `docs/web/` bởi chủ sở hữu ngoài phạm vi đợt này; `docs/web/` của team
+web chưa commit, không đụng đến.

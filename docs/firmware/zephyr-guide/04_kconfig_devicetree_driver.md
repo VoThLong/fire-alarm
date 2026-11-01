@@ -27,11 +27,11 @@ Quy tắc ghi nhớ vàng:
 
 | Vấn đề kỹ thuật | Công cụ quyết định | Tệp tin áp dụng |
 | :--- | :---: | :--- |
-| Bo RAK3172 dùng chân nào làm chân điều khiển còi báo cháy? | **Devicetree** | [app/boards/rak3172.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/rak3172.overlay) |
+| Bo RAK3172 dùng chân nào làm chân điều khiển còi báo cháy? | **Devicetree** | [rak3172/boards/rak3172.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/rak3172.overlay) |
 | Chip vô tuyến LoRa nằm ở bus SPI nào, chân ngắt IRQ là chân nào? | **Devicetree** | `zephyr/boards/.../rak3172.dts` |
-| Có biên dịch ngăn xếp mạng LoRaWAN vào firmware hay không? | **Kconfig** | [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf) (`CONFIG_LORAWAN=y`) |
-| Kích thước bộ nhớ ngăn xếp Main Thread là bao nhiêu byte? | **Kconfig** | [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf) (`CONFIG_MAIN_STACK_SIZE=2048`) |
-| Subsystem lưu trữ NVS có được kích hoạt để lưu DevNonce không? | **Kconfig** | [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf) (`CONFIG_SETTINGS_NVS=y`) |
+| Có biên dịch ngăn xếp mạng LoRaWAN vào firmware hay không? | **Kconfig** | [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf) (`CONFIG_LORAWAN=y`) |
+| Kích thước bộ nhớ ngăn xếp Main Thread là bao nhiêu byte? | **Kconfig** | [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf) (`CONFIG_MAIN_STACK_SIZE=2048`) |
+| Subsystem lưu trữ NVS có được kích hoạt để lưu DevNonce không? | **Kconfig** | [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf) (`CONFIG_SETTINGS_NVS=y`) |
 
 ---
 
@@ -80,11 +80,11 @@ Một nút trong cây biểu diễn một thành phần phần cứng (ví dụ:
 4. **`aliases` (Bí danh):**  
    Giúp lập trình viên gán một cái tên ngắn gọn, dễ nhớ cho một nút phần cứng phức tạp.  
    Trong cả hai ứng dụng của dự án:
-   - [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L21):
+   - [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L25):
      ```c
      const struct device *radio = DEVICE_DT_GET(DT_ALIAS(lora0));
      ```
-   - [app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c#L103):
+   - [rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c#L103):
      ```c
      const struct device *radio = DEVICE_DT_GET(DT_ALIAS(lora0));
      ```
@@ -100,7 +100,7 @@ Kconfig là ngôn ngữ cấu hình dạng menu cho phép lập trình viên ch�
 Một tùy chọn Kconfig có thể phụ thuộc (`depends on`) hoặc tự động kéo theo (`select`) các tùy chọn khác.
 Ví dụ: Bạn không thể bật `CONFIG_LORAWAN=y` nếu chưa bật `CONFIG_LORA=y`.
 
-Trong file [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf#L3-L7), cấu hình LoRaWAN được thiết lập như sau:
+Trong file [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf#L3-L7), cấu hình LoRaWAN được thiết lập như sau:
 ```ini
 # Bật lớp điều khiển vật lý LoRa
 CONFIG_LORA=y
@@ -167,7 +167,7 @@ Nhờ cơ chế này, mã nguồn ứng dụng hoàn toàn không bị ràng bu�
 
 Một nguyên tắc vàng trong lập trình Zephyr: **Luôn kiểm tra `device_is_ready()` trước khi sử dụng bất kỳ thiết bị nào.**
 
-Xem mã nguồn [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L26-L29):
+Xem mã nguồn [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L26-L29):
 ```c
 const struct device *radio = DEVICE_DT_GET(DT_ALIAS(lora0));
 
@@ -211,7 +211,7 @@ flowchart TD
     end
 
     subgraph RunTime ["Thời điểm ứng dụng thực thi (Runtime)"]
-        APP["app/src/main.c<br/>DEVICE_DT_GET(DT_ALIAS(lora0))"]
+        APP["rak3172/src/main.c<br/>DEVICE_DT_GET(DT_ALIAS(lora0))"]
         SRC -->|"Trả về địa chỉ con trỏ Flash của"| APP
         APP --> CHK{"device_is_ready(radio)?"}
         CHK -- "True" --> OK["lorawan_join() / smtc_modem_init()"]
@@ -231,7 +231,7 @@ Nếu một trong ba chân kiềng bị thiếu:
 - **Devicetree** mô tả phần cứng thực tế (chân GPIO, địa chỉ thanh ghi, kênh ngắt, thuộc tính `compatible` kết nối phần cứng với driver).
 - **Kconfig** lựa chọn tính năng và mã nguồn phần mềm cần biên dịch (sinh ra các macro `CONFIG_*` trong `autoconf.h`).
 - **Mô hình Driver Zephyr** quản lý ngoại vi thông qua cấu trúc `struct device` bất biến đặt trong bộ nhớ Flash và giao tiếp qua bảng con trỏ hàm API thống nhất.
-- **Bí danh `DT_ALIAS(lora0)`** cho phép mã nguồn C của cả hai ứng dụng `app/` và `app-rak11720/` truy cập vào chip vô tuyến với cùng một cú pháp dù bên dưới là hai dòng phần cứng khác biệt.
+- **Bí danh `DT_ALIAS(lora0)`** cho phép mã nguồn C của cả hai ứng dụng `rak3172/` và `rak11720/` truy cập vào chip vô tuyến với cùng một cú pháp dù bên dưới là hai dòng phần cứng khác biệt.
 - **Hàm `device_is_ready()`** là chốt chặn an toàn bắt buộc phải gọi trước khi sử dụng bất kỳ driver nào trong `main()`.
 
 ---
@@ -260,12 +260,12 @@ Thuộc tính `compatible` dùng để chỉ định chính xác trình điều 
 </details>
 
 <details>
-<summary><b>Câu 4: Trong hai ứng dụng `app/` và `app-rak11720/`, đoạn mã nào thể hiện sự trừu tượng hóa của Devicetree khi lấy thiết bị chip vô tuyến?</b></summary>
+<summary><b>Câu 4: Trong hai ứng dụng `rak3172/` và `rak11720/`, đoạn mã nào thể hiện sự trừu tượng hóa của Devicetree khi lấy thiết bị chip vô tuyến?</b></summary>
 
 **Đáp án:**  
 Cả hai ứng dụng đều sử dụng chung một dòng mã:  
 `const struct device *radio = DEVICE_DT_GET(DT_ALIAS(lora0));`  
-(Xem tại [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L21) và [app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c#L103)). Dù bo mạch RAK3172 dùng radio nội STM32WL và bo RAK11720 dùng chip ngoại vi SX1262, cả hai đều được gán bí danh `lora0` trong Devicetree nên mã nguồn ứng dụng hoàn toàn độc lập với chi tiết phần cứng.
+(Xem tại [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L25) và [rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c#L103)). Dù bo mạch RAK3172 dùng radio nội STM32WL và bo RAK11720 dùng chip ngoại vi SX1262, cả hai đều được gán bí danh `lora0` trong Devicetree nên mã nguồn ứng dụng hoàn toàn độc lập với chi tiết phần cứng.
 </details>
 
 ---

@@ -1,7 +1,7 @@
 # Chương 7: Áp dụng vào project (RAK3172 & RAK11720)
 
 > **Mục tiêu học tập:**
-> - Hiểu cặn kẽ và tự đọc được toàn bộ mã nguồn của hai ứng dụng trong repository: `app/` (RAK3172 & Nucleo) và `app-rak11720/` (RAK11720).
+> - Hiểu cặn kẽ và tự đọc được toàn bộ mã nguồn của hai ứng dụng trong repository: `rak3172/` (RAK3172 & Nucleo) và `rak11720/` (RAK11720).
 > - Phân tích sự khác biệt về mặt kiến trúc giữa hai cách tiếp cận ngăn xếp LoRaWAN: sử dụng subsystem của Zephyr (`LoRaMac-node`) so với gọi trực tiếp thư viện Semtech (`LoRa Basics Modem - LBM`).
 > - Nắm rõ cơ chế lưu trữ bền vững (NVS & Settings) để bảo vệ số thứ tự gói tin (DevNonce) qua các lần ngắt nguồn.
 > - Hiểu rõ cơ chế khởi tạo số ngẫu nhiên an toàn (Entropy & PRNG ChaCha20) từ chip vô tuyến SX1262.
@@ -19,8 +19,8 @@ Repository này được thiết kế để đánh giá hai hướng giải phá
 
 ```mermaid
 graph TD
-    subgraph App1 ["Ứng dụng 1: app/ (RAK3172 & NUCLEO-WL55JC1)"]
-        A_Code["app/src/main.c<br/>(Gọi API zephyr/lorawan/lorawan.h)"]
+    subgraph App1 ["Ứng dụng 1: rak3172/ (RAK3172 & NUCLEO-WL55JC1)"]
+        A_Code["rak3172/src/main.c<br/>(Gọi API zephyr/lorawan/lorawan.h)"]
         A_Subsys["Zephyr LoRaWAN Subsystem<br/>(CONFIG_LORAWAN=y)"]
         A_Backend["Semtech LoRaMac-node Backend<br/>(CONFIG_LORA_MODULE_BACKEND_LORAMAC_NODE=y)"]
         A_Driver["STM32WL Sub-GHz Radio Driver"]
@@ -32,8 +32,8 @@ graph TD
         A_Driver --> A_HW
     end
 
-    subgraph App2 ["Ứng dụng 2: app-rak11720/ (RAK11720)"]
-        B_Code["app-rak11720/src/main.c<br/>(Gọi trực tiếp smtc_modem_api.h)"]
+    subgraph App2 ["Ứng dụng 2: rak11720/ (RAK11720)"]
+        B_Code["rak11720/src/main.c<br/>(Gọi trực tiếp smtc_modem_api.h)"]
         B_LBM["Semtech LoRa Basics Modem (LBM v4.9.0 Core)<br/>(add_subdirectory modules/lib/lora-basics-modem)"]
         B_Port["Porting Layer tự xây dựng:<br/>• storage_port.c (NVS context)<br/>• random_port.c (SX1262 RNG + ChaCha20)<br/>• main.c (__wrap_smtc_modem_hal_user_lbm_irq)"]
         B_Driver["SX1262 SPI Driver"]
@@ -48,7 +48,7 @@ graph TD
 
 ### Bảng so sánh chi tiết giữa hai ứng dụng
 
-| Tiêu chí | Ứng dụng `app/` | Ứng dụng `app-rak11720/` |
+| Tiêu chí | Ứng dụng `rak3172/` | Ứng dụng `rak11720/` |
 | :--- | :--- | :--- |
 | **Bo mạch mục tiêu** | `rak3172/stm32wle5xx` (chính) & `nucleo_wl55jc/stm32wl55xx` (demo) | `rak11720/apollo3_blue` |
 | **Kiến trúc phần cứng** | SoC tích hợp (Single-die SoC STM32WL). | Vi điều khiển Ambiq Apollo3 Blue + chip RF SX1262 rời qua SPI. |
@@ -61,19 +61,19 @@ graph TD
 
 ---
 
-## 2. Giải phẫu ứng dụng `app/` (RAK3172 & Nucleo-WL55JC1)
+## 2. Giải phẫu ứng dụng `rak3172/` (RAK3172 & Nucleo-WL55JC1)
 
-Ứng dụng [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c) là một ví dụ mẫu mực về cách xây dựng ứng dụng LoRaWAN chuẩn Zephyr.
+Ứng dụng [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c) là một ví dụ mẫu mực về cách xây dựng ứng dụng LoRaWAN chuẩn Zephyr.
 
 ### 2.1. Cấu hình biên dịch và Tần số khu vực (`CMakeLists.txt` & `prj.conf`)
-- Trong [app/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/CMakeLists.txt#L6-L8), ứng dụng áp dụng định nghĩa tiền xử lý cho toàn bộ thư viện LoRaMac-node:
+- Trong [rak3172/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/CMakeLists.txt#L22-L24), ứng dụng áp dụng định nghĩa tiền xử lý cho toàn bộ thư viện LoRaMac-node:
   ```cmake
   zephyr_compile_definitions(
       REGION_AS923_DEFAULT_CHANNEL_PLAN=CHANNEL_PLAN_GROUP_AS923_2
   )
   ```
   *Ý nghĩa kỹ thuật:* Khu vực châu Á dùng băng tần AS923. Mặc định upstream cấu hình Nhóm 1 (AS923-1: 923.2 & 923.4 MHz). Trạm Gateway thực tế của dự án được cấu hình Nhóm 2 (**AS923-2: 921.4 & 921.6 MHz**). Định nghĩa này buộc LoRaMac-node chọn đúng kênh mặc định của nhóm 2.
-- Trong [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf), cấu hình kích hoạt:
+- Trong [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf), cấu hình kích hoạt:
   ```ini
   CONFIG_LORA=y
   CONFIG_LORA_MODULE_BACKEND_LORAMAC_NODE=y
@@ -85,9 +85,9 @@ graph TD
   CONFIG_LORAWAN_NVM_SETTINGS=y
   ```
 
-### 2.2. Phân tích từng dòng mã nguồn trong `app/src/main.c`
+### 2.2. Phân tích từng dòng mã nguồn trong `rak3172/src/main.c`
 
-1. **Khóa bảo mật cá nhân (dòng 6–16):**
+1. **Khóa bảo mật cá nhân (dòng 6–17):**
    ```c
    #include "../local/lorawan_credentials.h"
    static uint8_t dev_eui[] = LORAWAN_DEV_EUI;
@@ -100,7 +100,7 @@ graph TD
    BUILD_ASSERT(IS_ENABLED(CONFIG_LORAWAN_NVM_SETTINGS), "Persistent LoRaWAN NVM required");
    ```
    *Điểm sáng kiến trúc:* Macro `BUILD_ASSERT` kiểm tra ngay tại thời điểm biên dịch (compile-time). Nếu người lập trình nhập thiếu byte trong file khóa, trình biên dịch sẽ từ chối build ngay lập tức, tránh lỗi chạy sai khó phát hiện.
-2. **Kiểm tra phần cứng radio (dòng 21–29):**
+2. **Kiểm tra phần cứng radio (dòng 25–33):**
    ```c
    const struct device *radio = DEVICE_DT_GET(DT_ALIAS(lora0));
    if (!device_is_ready(radio)) {
@@ -108,12 +108,12 @@ graph TD
        return 0;
    }
    ```
-3. **Khởi tạo phân vùng lưu trữ NVS (dòng 31–36):**
+3. **Khởi tạo phân vùng lưu trữ NVS (dòng 35–40):**
    ```c
    ret = settings_subsys_init();
    ```
    Hàm này nạp các giá trị đã lưu trong bộ nhớ Flash (như DevNonce của lần chạy trước).
-4. **Khởi động ngăn xếp LoRaWAN và kích hoạt OTAA (dòng 38–74):**
+4. **Khởi động ngăn xếp LoRaWAN và kích hoạt OTAA (dòng 43–80):**
    ```c
    ret = lorawan_set_region(LORAWAN_REGION_AS923);
    ret = lorawan_start();
@@ -131,7 +131,7 @@ graph TD
    ret = lorawan_join(&join_cfg);
    ```
    Hàm `lorawan_join()` sẽ phát gói tin `Join-Request` lên không trung, sau đó mở cửa sổ nhận tín hiệu để chờ gói tin `Join-Accept` từ The Things Network (TTN).
-5. **Gửi bản tin thử nghiệm (dòng 77–86):**
+5. **Gửi bản tin thử nghiệm (dòng 82–91):**
    ```c
    uint8_t payload[] = { 't', 'e', 's', 't' };
    ret = lorawan_send(2, payload, sizeof(payload), LORAWAN_MSG_UNCONFIRMED);
@@ -140,12 +140,12 @@ graph TD
 
 ---
 
-## 3. Giải phẫu ứng dụng `app-rak11720/` (RAK11720 & LoRa Basics Modem)
+## 3. Giải phẫu ứng dụng `rak11720/` (RAK11720 & LoRa Basics Modem)
 
-Ứng dụng `app-rak11720/` thể hiện kỹ thuật tích hợp nâng cao: đưa một thư viện độc lập của Semtech vào hệ sinh thái Zephyr và tự viết các tầng giao tiếp (porting layers).
+Ứng dụng `rak11720/` thể hiện kỹ thuật tích hợp nâng cao: đưa một thư viện độc lập của Semtech vào hệ sinh thái Zephyr và tự viết các tầng giao tiếp (porting layers).
 
 ### 3.1. Kỹ thuật Function Wrapping trong Linker (`CMakeLists.txt`)
-Trong [app-rak11720/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/CMakeLists.txt#L16-L20), ta thấy cú pháp:
+Trong [rak11720/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/CMakeLists.txt#L33-L37), ta thấy cú pháp:
 ```cmake
 zephyr_link_libraries(
   -Wl,--wrap=smtc_modem_hal_context_restore
@@ -156,7 +156,7 @@ zephyr_link_libraries(
 *Nguyên lý hoạt động:* Tùy chọn `--wrap` của trình liên kết GNU GCC cho phép ta thay thế hàm gốc của thư viện Semtech bằng hàm của riêng mình (có tiền tố `__wrap_`). Nhờ đó, ta chuyển hướng toàn bộ việc lưu trữ dữ liệu của modem sang driver NVS của Zephyr mà không cần sửa một dòng mã nguồn nào trong thư viện gốc của hãng!
 
 ### 3.2. Tầng lưu trữ bối cảnh Modem: `storage_port.c`
-Trong [app-rak11720/src/storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/storage_port.c):
+Trong [rak11720/src/storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/storage_port.c):
 - Hàm `storage_port_init()` truy xuất trực tiếp phân vùng Flash `storage_partition` định nghĩa trong Devicetree của bo mạch:
   ```c
   fs.flash_device = PARTITION_DEVICE(storage_partition);
@@ -169,7 +169,7 @@ Trong [app-rak11720/src/storage_port.c](file:///home/dashtrad/Documents/fire-ala
 
 ### 3.3. Tầng tạo số ngẫu nhiên an toàn: `random_port.c`
 Mạng LoRaWAN bắt buộc phải có nguồn sinh số ngẫu nhiên thực sự (True Random Number Generator - TRNG) để tạo giá trị `DevNonce` không bao giờ trùng lặp khi gửi yêu cầu join.  
-Tuy nhiên, vi điều khiển Apollo3 Blue không có sẵn bộ TRNG mạnh mẽ. Giải pháp được lập trình viên triển khai trong [app-rak11720/src/random_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/random_port.c):
+Tuy nhiên, vi điều khiển Apollo3 Blue không có sẵn bộ TRNG mạnh mẽ. Giải pháp được lập trình viên triển khai trong [rak11720/src/random_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/random_port.c):
 1. **Lấy hạt giống (Seed) từ chip SX1262:** Trước khi khởi động modem, hàm `random_port_init()` bật bộ thu của chip SX1262 để đo nhiễu nhiệt vô tuyến tự nhiên từ không gian xung quanh (`sx126x_get_random_numbers()`).
 2. **Khuếch đại qua thuật toán mật mã ChaCha20:** Toàn bộ nhiễu ngẫu nhiên này được dùng làm hạt giống (seed) cho thuật toán sinh số giả ngẫu nhiên dòng (stream cipher PRNG) ChaCha20.
 3. **Tránh nghẽn radio:** Các lần xin số ngẫu nhiên tiếp theo của hệ thống được tính toán thuần túy bằng toán học thông qua hàm `z_impl_sys_rand_get()` mà không cần làm phiền chip radio nữa.
@@ -186,11 +186,11 @@ graph TD
     classDef buildOnly fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
     classDef inDesign fill:#f8d7da,stroke:#dc3545,stroke-width:2px;
 
-    V1["NUCLEO-WL55JC1 (app/)<br/>• Flash & UART boot: ĐẠT<br/>• Settings/NVS init: ĐẠT<br/>• OTAA Join TTN: ĐẠT<br/>• Uplink FPort 2 ('test'): ĐẠT TRÊN TTN LIVE DATA"]:::verified
+    V1["NUCLEO-WL55JC1 (rak3172/)<br/>• Flash & UART boot: ĐẠT<br/>• Settings/NVS init: ĐẠT<br/>• OTAA Join TTN: ĐẠT<br/>• Uplink FPort 2 ('test'): ĐẠT TRÊN TTN LIVE DATA"]:::verified
 
-    B1["RAK3172 (app/)<br/>• Build target rak3172/stm32wle5xx: ĐẠT<br/>• Flash: 15.844 B / RAM: 4.352 B<br/>• Flash thực tế qua SWD/HydraBus: CHƯA NẠP ĐƯỢC"]:::buildOnly
+    B1["RAK3172 (rak3172/)<br/>• Build target rak3172/stm32wle5xx: ĐẠT<br/>• Flash: 15.844 B / RAM: 4.352 B<br/>• Flash thực tế qua SWD/HydraBus: CHƯA NẠP ĐƯỢC"]:::buildOnly
 
-    B2["RAK11720 (app-rak11720/)<br/>• Build CMake + Ninja: ĐẠT<br/>• Liên kết LBM + porting layer: ĐẠT<br/>• Nạp & kiểm chứng sóng SX1262 trên mạch: CHƯA KIỂM CHỨNG"]:::buildOnly
+    B2["RAK11720 (rak11720/)<br/>• Build CMake + Ninja: ĐẠT<br/>• Liên kết LBM + porting layer: ĐẠT<br/>• Nạp & kiểm chứng sóng SX1262 trên mạch: CHƯA KIỂM CHỨNG"]:::buildOnly
 
     D1["Mạch cảm biến & Còi báo cháy<br/>• Overlay DTS khai báo chân: MỚI CÓ GHI CHÚ CHỜ PHẦN CỨNG<br/>• Logic ngắt cảm biến / bật còi: THIẾT KẾ DỰ KIẾN"]:::inDesign
 
@@ -207,8 +207,8 @@ graph TD
 
 ## 5. Tóm tắt chương
 
-- **Ứng dụng `app/`** sử dụng kiến trúc chuẩn của Zephyr: kết hợp subsystem `lorawan` với backend `LoRaMac-node`, cấu hình kênh tần số AS923-2 thông qua `zephyr_compile_definitions` trong `CMakeLists.txt`.
-- **Ứng dụng `app-rak11720/`** gọi trực tiếp thư viện Semtech LoRa Basics Modem (LBM), tận dụng tính năng linker wrapping (`--wrap`) để nối tầng lưu trữ với Zephyr NVS và thuật toán ChaCha20 để tạo số ngẫu nhiên an toàn.
+- **Ứng dụng `rak3172/`** sử dụng kiến trúc chuẩn của Zephyr: kết hợp subsystem `lorawan` với backend `LoRaMac-node`, cấu hình kênh tần số AS923-2 thông qua `zephyr_compile_definitions` trong `CMakeLists.txt`.
+- **Ứng dụng `rak11720/`** gọi trực tiếp thư viện Semtech LoRa Basics Modem (LBM), tận dụng tính năng linker wrapping (`--wrap`) để nối tầng lưu trữ với Zephyr NVS và thuật toán ChaCha20 để tạo số ngẫu nhiên an toàn.
 - Cả hai ứng dụng đều bảo mật khóa qua tệp bị gitignore `lorawan_credentials.h` và sử dụng `BUILD_ASSERT` để khóa cứng lỗi thiếu byte ngay từ lúc biên dịch.
 - **Trạng thái thực tế:** Chỉ có bo demo NUCLEO-WL55JC1 là đã được kiểm chứng end-to-end trên phần cứng và gửi thành công dữ liệu tới TTN; hai cấu hình còn lại trên module RAK đang dừng ở mức biên dịch thành công; phần cứng cảm biến và còi báo cháy đang ở giai đoạn thiết kế chờ sơ đồ mạch.
 
@@ -217,21 +217,21 @@ graph TD
 ## 6. Câu hỏi tự kiểm tra
 
 <details>
-<summary><b>Câu 1: Tại sao trong ứng dụng `app-rak11720/prj.conf`, cấu hình `CONFIG_LORAWAN` của Zephyr lại bắt buộc phải TẮT?</b></summary>
+<summary><b>Câu 1: Tại sao trong ứng dụng `rak11720/prj.conf`, cấu hình `CONFIG_LORAWAN` của Zephyr lại bắt buộc phải TẮT?</b></summary>
 
 **Đáp án:**  
-Bởi vì trong phiên bản Zephyr 4.4.0, hệ thống con LoRaWAN cấp cao (`CONFIG_LORAWAN`) chỉ hỗ trợ backend là thư viện LoRaMac-node truyền thống, chưa có backend tích hợp cho thư viện LoRa Basics Modem (LBM). Do đó, ứng dụng `app-rak11720` phải tắt subsystem này để tránh xung đột mã nguồn và gọi trực tiếp các API của Semtech LBM (`smtc_modem_*`).
+Bởi vì trong phiên bản Zephyr 4.4.0, hệ thống con LoRaWAN cấp cao (`CONFIG_LORAWAN`) chỉ hỗ trợ backend là thư viện LoRaMac-node truyền thống, chưa có backend tích hợp cho thư viện LoRa Basics Modem (LBM). Do đó, ứng dụng `rak11720` phải tắt subsystem này để tránh xung đột mã nguồn và gọi trực tiếp các API của Semtech LBM (`smtc_modem_*`).
 </details>
 
 <details>
-<summary><b>Câu 2: Cơ chế Linker Wrap (`-Wl,--wrap=...`) trong `app-rak11720/CMakeLists.txt` giải quyết vấn đề kỹ thuật nào?</b></summary>
+<summary><b>Câu 2: Cơ chế Linker Wrap (`-Wl,--wrap=...`) trong `rak11720/CMakeLists.txt` giải quyết vấn đề kỹ thuật nào?</b></summary>
 
 **Đáp án:**  
 Cơ chế này cho phép thay thế các lời gọi hàm HAL gốc của thư viện Semtech LBM (vốn là các hàm rỗng hoặc chưa hoàn thiện trong Zephyr 4.4.0) bằng các hàm bọc do dự án tự viết (`__wrap_smtc_modem_hal_context_store`, `restore`, `user_lbm_irq`). Nhờ vậy, modem có thể lưu trữ trạng thái vào NVS Flash và đồng bộ ngắt qua Semaphore của Zephyr mà không cần can thiệp chỉnh sửa mã nguồn gốc của thư viện Semtech.
 </details>
 
 <details>
-<summary><b>Câu 3: Mục đích của việc khởi tạo thuật toán PRNG ChaCha20 trong `app-rak11720/src/random_port.c` là gì? Tại sao không gọi trực tiếp chip SX1262 mỗi khi cần số ngẫu nhiên?</b></summary>
+<summary><b>Câu 3: Mục đích của việc khởi tạo thuật toán PRNG ChaCha20 trong `rak11720/src/random_port.c` là gì? Tại sao không gọi trực tiếp chip SX1262 mỗi khi cần số ngẫu nhiên?</b></summary>
 
 **Đáp án:**  
 Việc đọc số ngẫu nhiên từ chip SX1262 đòi hỏi phải chuyển chip sang chế độ thu LoRa để đo nhiễu nhiệt RF qua lệnh SPI. Khi modem đang vận hành, việc chiếm quyền điều khiển radio liên tục sẽ gây gián đoạn chu trình truyền nhận sóng vô tuyến. Giải pháp ở đây là chỉ đọc chip radio đúng một lần lúc khởi động để lấy hạt giống (seed) ngẫu nhiên thực sự, sau đó dùng thuật toán mật mã ChaCha20 để sinh ra dòng số ngẫu nhiên tiếp theo trên CPU mà không làm ảnh hưởng đến chip radio.
@@ -253,7 +253,7 @@ Sau khi đã nắm vững toàn bộ kiến thức đại cương trong 7 chươ
 1. **Chuyên đề 1: Đấu nối phần cứng Cảm biến Khói/Nhiệt và Còi báo cháy**
    - Lựa chọn cảm biến nồng độ khí/khói (giao tiếp Analog ADC hoặc I2C/SPI).
    - Thiết kế mạch điều khiển MOSFET kích hoạt còi chip công suất lớn (Buzzer 5V/12V) có cách ly quang.
-   - Viết tệp hoàn chỉnh cho `app/boards/rak3172.overlay` khai báo các node `sensors` và `buzzer_gpio`.
+   - Viết tệp hoàn chỉnh cho `rak3172/boards/rak3172.overlay` khai báo các node `sensors` và `buzzer_gpio`.
 2. **Chuyên đề 2: Viết Trình điều khiển Thiết bị tùy biến (Custom Out-of-tree Driver)**
    - Tạo driver tuân thủ chuẩn `sensor_driver_api` của Zephyr cho cảm biến chuyên dụng.
    - Viết tệp Devicetree Binding dạng YAML (`dts/bindings/sensor/...yaml`) để hợp thức hóa thuộc tính node.

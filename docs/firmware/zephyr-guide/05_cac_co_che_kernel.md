@@ -121,7 +121,7 @@ graph TD
   /* Nộp công việc vào hàng đợi (an toàn khi gọi từ ISR hoặc Timer) */
   k_work_submit(&sensor_work);
   ```
-- **Kích thước ngăn xếp:** Trong [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf#L10), dự án cấu hình:
+- **Kích thước ngăn xếp:** Trong [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf#L10), dự án cấu hình:
   `CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=2048`  
   Điều này đảm bảo System Workqueue có đủ bộ nhớ để chạy các tác vụ nền của ngăn xếp LoRaMac-node.
 - **Quy tắc:** Mặc dù chạy trong ngữ cảnh thread, các tác vụ trong Workqueue không nên `k_msleep()` quá lâu, vì nó sẽ khiến các công việc khác đang xếp hàng phía sau bị trễ theo.
@@ -133,7 +133,7 @@ graph TD
 - **Bản chất:** Là một bộ đếm nguyên tử (atomic counter) dùng để báo hiệu (signaling) sự kiện hoặc đếm số lượng tài nguyên khả dụng.
   - `k_sem_give()`: Tăng giá trị biến đếm lên 1 và đánh thức thread đang chờ. **Hàm này an toàn tuyệt đối khi gọi từ trong ngắt (ISR)!**
   - `k_sem_take()`: Giảm giá trị biến đếm đi 1. Nếu biến đếm đang bằng 0, thread gọi hàm sẽ chuyển sang trạng thái ngủ (Waiting) để nhường CPU cho thread khác cho đến khi có tín hiệu hoặc hết thời gian timeout.
-- **Minh chứng thực tế trong dự án ([app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c)):**
+- **Minh chứng thực tế trong dự án ([rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c)):**
   Ứng dụng RAK11720 sử dụng semaphore nhị phân (giá trị khởi tạo 0, tối đa 1) để đồng bộ giữa ngắt phần cứng của chip SX1262 và luồng xử lý modem:
   ```c
   /* Dòng 26: Khai báo semaphore tên lbm_wake, ban đầu bằng 0, tối đa 1 */
@@ -200,7 +200,7 @@ graph TD
 
 ## 4. Kiến trúc hướng sự kiện cho hệ thống báo cháy LoRaWAN
 
-Áp dụng các cơ chế trên vào bài toán báo cháy của repository ([docs/ARCHITECTURE.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/ARCHITECTURE.md#L43-L59)):
+Áp dụng các cơ chế trên vào bài toán báo cháy của repository ([docs/firmware/ARCHITECTURE.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/ARCHITECTURE.md#L43-L59)):
 
 ```mermaid
 sequenceDiagram
@@ -264,7 +264,7 @@ Thiết kế này **hoàn toàn không hợp lệ và rất nguy hiểm**. Hàm 
 </details>
 
 <details>
-<summary><b>Câu 3: Trong mã nguồn `app-rak11720/src/main.c`, cơ chế nào đã được lập trình viên sử dụng để đưa CPU của MCU vào trạng thái ngủ khi không có gói tin vô tuyến cần xử lý?</b></summary>
+<summary><b>Câu 3: Trong mã nguồn `rak11720/src/main.c`, cơ chế nào đã được lập trình viên sử dụng để đưa CPU của MCU vào trạng thái ngủ khi không có gói tin vô tuyến cần xử lý?</b></summary>
 
 **Đáp án:**  
 Lập trình viên sử dụng Semaphore `lbm_wake` kết hợp hàm `k_sem_take(&lbm_wake, K_MSEC(MIN(delay_ms, 1000U)))` bên trong vòng lặp `while(true)` của hàm `main()`. Khi không có cờ ngắt phần cứng từ chip vô tuyến SX1262, thread sẽ block và CPU tự động đi vào trạng thái tiết kiệm năng lượng cho đến khi chip radio phát ngắt kích hoạt hàm `__wrap_smtc_modem_hal_user_lbm_irq()` gọi `k_sem_give(&lbm_wake)`.

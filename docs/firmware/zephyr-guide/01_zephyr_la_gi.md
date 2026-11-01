@@ -86,7 +86,7 @@ graph TD
     classDef drvClass fill:#f8d7da,stroke:#dc3545,stroke-width:2px;
     classDef hwClass fill:#e2e3e5,stroke:#383d41,stroke-width:2px;
 
-    App["TẦNG ỨNG DỤNG (Application Layer)<br/>• app/src/main.c (RAK3172 / Nucleo)<br/>• app-rak11720/src/main.c (RAK11720)"]:::appClass
+    App["TẦNG ỨNG DỤNG (Application Layer)<br/>• rak3172/src/main.c (RAK3172 / Nucleo)<br/>• rak11720/src/main.c (RAK11720)"]:::appClass
 
     Subsys["TẦNG DỊCH VỤ HỆ ĐIỀU HÀNH & SUBSYSTEMS<br/>• Logging Subsystem (LOG_INF, printk)<br/>• Settings & NVS (Non-Volatile Storage)<br/>• LoRaWAN Subsystem (zephyr/lorawan/lorawan.h)<br/>• Semtech LoRa Basics Modem (LBM v4.9.0)"]:::subClass
 
@@ -110,7 +110,7 @@ graph TD
 - Đọc dữ liệu từ cảm biến khói/nhiệt.
 - Đưa ra quyết định báo động tại chỗ (bật còi, nhấp nháy đèn).
 - Đóng gói dữ liệu và gọi hàm gửi bản tin cảnh báo qua mạng vô tuyến.
-Trong repository này, mã nguồn ứng dụng nằm gọn trong thư mục [app/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/) và [app-rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/).
+Trong repository này, mã nguồn ứng dụng nằm gọn trong thư mục [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) và [rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/).
 
 ### 3.2. Tầng Subsystems (Các hệ thống con)
 Zephyr cung cấp sẵn các bộ thư viện tiêu chuẩn cấp cao, bao gồm:
@@ -136,7 +136,7 @@ Bao gồm các thư viện phần cứng do nhà sản xuất chip cung cấp (n
 
 Hệ thống báo cháy là một ứng dụng mang tính an toàn cao, đòi hỏi sự kết hợp chặt chẽ giữa tính kịp thời (kích hoạt chuông ngay khi có khói) và tính tiết kiệm năng lượng (chạy pin nhiều năm và gửi tin không dây qua khoảng cách xa).
 
-Theo tài liệu kiến trúc hệ thống của dự án ([docs/ARCHITECTURE.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/ARCHITECTURE.md)), việc lựa chọn Zephyr 4.4.0 mang lại các lợi thế mang tính quyết định:
+Theo tài liệu kiến trúc hệ thống của dự án ([docs/firmware/ARCHITECTURE.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/ARCHITECTURE.md)), việc lựa chọn Zephyr 4.4.0 mang lại các lợi thế mang tính quyết định:
 
 ### 4.1. Tách rời hoàn toàn cảnh báo tại chỗ và kết nối mạng
 Báo động tại chỗ (kích hoạt còi và đèn LED) phải phản ứng ngay lập tức và tuyệt đối không được phụ thuộc vào:

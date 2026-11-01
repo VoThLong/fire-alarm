@@ -151,6 +151,49 @@ west build -d build/rak3172 rak3172
 
 Không cần IDE để build hoặc flash; debug chưa kiểm chứng.
 
+## 8. Xử lý sự cố thường gặp
+
+Các lỗi đã gặp thật trong dự án, kèm cách xử lý đã kiểm chứng:
+
+- **`bad interpreter: .../firmware/.venv/bin/python` khi chạy west**
+  Virtual environment đã bị dời thư mục — venv không relocatable (script
+  trong `.venv/bin` nhúng đường dẫn tuyệt đối lúc tạo). Dựng lại: `rm -rf
+  .venv`, lặp bước 2 và 3; `west update` không cần chạy lại nếu
+  `modules/` còn nguyên, nhưng `west zephyr-export` phải chạy lại.
+
+- **`recursive 'source' of 'Kconfig.zephyr' detected` khi build**
+  App thiếu danh sách `ZEPHYR_MODULES` tường minh — cơ chế dò module tự
+  động của west nhận nhầm manifest repository (`self: path: .`) thành một
+  module và đệ quy Kconfig. Mỗi app trong repo đã khai báo sẵn
+  `set(ZEPHYR_MODULES ...)` trong CMakeLists; lỗi này xuất hiện nếu bạn
+  build một app mới ngoài repo hoặc đã vô tình xóa đoạn đó. Lưu ý:
+  `ZEPHYR_EXTRA_MODULES` KHÔNG tắt được auto-discovery — phải dùng
+  `ZEPHYR_MODULES`.
+
+- **Không tìm thấy board khi build**
+  Board mặc định nằm trong CMakeLists của từng app. Kiểm tra tên board
+  trước khi ghi đè: `west boards -n '^rak3172$' --all-targets`. Đừng đổi
+  board trong một build directory đã cache board khác — tạo `-d` mới.
+
+- **`west: command not found`**
+  Quên activate venv (`source .venv/bin/activate`) hoặc đang đứng ngoài
+  `firmware/`.
+
+- **MPU fault / sập sau khi join trên board thật**
+  Stack 1024 byte không đủ cho AES trong `lorawan_join()`. Cả hai app đã
+  đặt `CONFIG_MAIN_STACK_SIZE`/`CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=2048`
+  (rak11720 main 4096). Không giảm xuống; nếu thêm code, tăng chứ không
+  hy sinh stack.
+
+- **TTN báo "Unknown fPort or Payload length"**
+  Payload test `test` (hex 74657374) không có decoder phía server — đây
+  không phải lỗi truyền tin. Xem mốc 2026-09-17 trong SETUP.md.
+
+- **Device bị server từ chối sau khi nạp lại firmware / mất nguồn kéo dài**
+  DevNonce hoặc context đã bị reset — thường do mass erase hoặc xóa vùng
+  `storage_partition`. Không mass erase device đã join; nếu đã lỡ, đăng ký
+  lại device hoặc xử lý theo chính sách nonce của network server.
+
 ## Giới hạn kiểm chứng
 
 Sau tái cấu trúc 2026-11-02, các lệnh trong tài liệu này đã build đạt cho

@@ -69,47 +69,47 @@ Các thành phần cốt lõi:
 
 ### 1.3. Cấu trúc thư mục Workspace thực tế
 
-Sau khi chạy lệnh `west update` theo hướng dẫn [docs/GETTING_STARTED.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/GETTING_STARTED.md), thư mục làm việc của dự án được tổ chức như sau:
+Sau khi chạy lệnh `west update` theo hướng dẫn [docs/firmware/GETTING_STARTED.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/GETTING_STARTED.md), workspace firmware được tổ chức như sau (gốc repo chỉ thêm `docs/` và `README.md` dùng chung của team):
 
 ```text
-fire-alarm_lorawan/               <-- Gốc Workspace & Manifest Git Repo
-├── .west/                        <-- Cấu hình cục bộ của West (bị gitignore)
-│   └── config                    <-- Chứa manifest.path = . và các tham số build mặc định
-├── app/                          <-- Ứng dụng 1: RAK3172 & Nucleo (LoRaMac-node)
-│   ├── CMakeLists.txt
-│   ├── prj.conf
-│   ├── boards/
-│   │   ├── rak3172.overlay
-│   │   └── nucleo_wl55jc.overlay
-│   ├── local/                    <-- Chứa file khóa cá nhân (bị gitignore)
-│   │   └── lorawan_credentials.h
-│   └── src/
-│       └── main.c
-├── app-rak11720/                 <-- Ứng dụng 2: RAK11720 (LoRa Basics Modem)
-│   ├── CMakeLists.txt
-│   ├── prj.conf
-│   ├── README.md
-│   ├── boards/
-│   │   └── rak11720.overlay
-│   ├── local/
-│   │   └── lorawan_credentials.h
-│   └── src/
-│       ├── main.c
-│       ├── random_port.c
-│       └── storage_port.c
-├── docs/                         <-- Tài liệu hướng dẫn kỹ thuật & đào tạo
-├── modules/                      <-- Tự động tải bởi West (bị gitignore)
-│   ├── hal/ (cmsis_6, stm32, ambiq)
-│   └── lib/ (loramac-node, lora-basics-modem)
-├── zephyr/                       <-- Mã nguồn lõi Zephyr 4.4.0 (bị gitignore)
-├── .gitignore
-├── README.md
-└── west.yml                      <-- Tệp Manifest
+fire-alarm_lorawan/               <-- Gốc Git repo dùng chung của team
+└── firmware/                     <-- West Workspace & Manifest Repository của firmware
+    ├── .west/                    <-- Cấu hình cục bộ của West (bị gitignore)
+    │   └── config                <-- manifest.path = . ; chỉ còn tham số SDK của máy
+    ├── rak3172/                  <-- Ứng dụng 1: RAK3172 & Nucleo (LoRaMac-node)
+    │   ├── CMakeLists.txt        <-- Tự khai báo BOARD mặc định + ZEPHYR_MODULES
+    │   ├── prj.conf
+    │   ├── README.md
+    │   ├── boards/
+    │   │   ├── rak3172.overlay
+    │   │   └── nucleo_wl55jc.overlay
+    │   ├── local/                <-- Chứa file khóa cá nhân (bị gitignore)
+    │   │   └── lorawan_credentials.h
+    │   └── src/
+    │       └── main.c
+    ├── rak11720/                 <-- Ứng dụng 2: RAK11720 (LoRa Basics Modem)
+    │   ├── CMakeLists.txt
+    │   ├── prj.conf
+    │   ├── README.md
+    │   ├── boards/
+    │   │   └── rak11720.overlay
+    │   ├── local/
+    │   │   └── lorawan_credentials.h
+    │   └── src/
+    │       ├── main.c
+    │       ├── random_port.c
+    │       └── storage_port.c
+    ├── build/                    <-- Build output (bị gitignore): rak3172/, rak11720/
+    ├── modules/                  <-- Tự động tải bởi West (bị gitignore)
+    │   ├── hal/ (cmsis_6, stm32, ambiq)
+    │   └── lib/ (loramac-node, lora-basics-modem)
+    ├── zephyr/                   <-- Mã nguồn lõi Zephyr 4.4.0 (bị gitignore)
+    └── west.yml                  <-- Tệp Manifest
 ```
 
 > [!IMPORTANT]
 > **Lưu ý kỹ thuật về cấu trúc Workspace (Kconfig loop):**  
-> Do gốc dự án đồng thời là manifest repository (`self: path: .`), cơ chế tự động dò tìm module mặc định của Zephyr có thể nhận nhầm thư mục gốc thành một module Zephyr và gây lỗi vòng lặp lồng Kconfig khi build. Để khắc phục triệt để, hệ thống sử dụng tham số `-DZEPHYR_MODULES` tường minh khi cấu hình CMake, chỉ truyền đúng danh sách các module cần thiết (chi tiết tại [docs/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/SETUP.md#L77-L84)).
+> Do gốc dự án đồng thời là manifest repository (`self: path: .`), cơ chế tự động dò tìm module mặc định của Zephyr có thể nhận nhầm thư mục gốc thành một module Zephyr và gây lỗi vòng lặp lồng Kconfig khi build. Để khắc phục triệt để, hệ thống sử dụng tham số `-DZEPHYR_MODULES` tường minh khi cấu hình CMake, chỉ truyền đúng danh sách các module cần thiết (chi tiết tại [comment ZEPHYR_MODULES trong CMakeLists.txt của app](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/CMakeLists.txt)).
 
 ---
 
@@ -125,9 +125,9 @@ Trong repository này, chúng ta làm việc với 3 target cụ thể:
 
 | Target đầy đủ trong Zephyr 4.4.0 | Bo mạch | Vi điều khiển (SoC) | Lõi CPU | Ứng dụng áp dụng |
 | :--- | :--- | :--- | :--- | :--- |
-| `rak3172/stm32wle5xx` | RAK3172 Module | STMicroelectronics STM32WLE5CC | Arm Cortex-M4 | [app/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/) |
-| `nucleo_wl55jc/stm32wl55xx` | NUCLEO-WL55JC1 | STMicroelectronics STM32WL55JC | Arm Cortex-M4 | [app/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/) (Demo kiểm chứng) |
-| `rak11720/apollo3_blue` | RAK11720 Module | Ambiq Micro Apollo3 Blue | Arm Cortex-M4F | [app-rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/) |
+| `rak3172/stm32wle5xx` | RAK3172 Module | STMicroelectronics STM32WLE5CC | Arm Cortex-M4 | [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) |
+| `nucleo_wl55jc/stm32wl55xx` | NUCLEO-WL55JC1 | STMicroelectronics STM32WL55JC | Arm Cortex-M4 | [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) (Demo kiểm chứng) |
+| `rak11720/apollo3_blue` | RAK11720 Module | Ambiq Micro Apollo3 Blue | Arm Cortex-M4F | [rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/) |
 
 Để kiểm tra danh sách target được hỗ trợ trên hệ thống, West cung cấp lệnh:
 ```bash
@@ -163,7 +163,7 @@ graph LR
 ```
 
 ### 3.1. `CMakeLists.txt`
-Là tệp hướng dẫn cho công cụ CMake biết cách liên kết dự án. Xem tệp [app/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/CMakeLists.txt):
+Là tệp hướng dẫn cho công cụ CMake biết cách liên kết dự án. Xem tệp [rak3172/CMakeLists.txt](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/CMakeLists.txt):
 ```cmake
 cmake_minimum_required(VERSION 3.20.0)
 
@@ -183,7 +183,7 @@ target_sources(app PRIVATE src/main.c)
 - `target_sources(app PRIVATE ...)` khai báo các file C của ứng dụng. Mục tiêu biên dịch luôn mang tên quy ước là `app`.
 
 ### 3.2. `prj.conf` (Tệp cấu hình ứng dụng)
-Chứa các tùy chọn Kconfig áp dụng cho ứng dụng. Xem tệp [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf):
+Chứa các tùy chọn Kconfig áp dụng cho ứng dụng. Xem tệp [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf):
 ```ini
 CONFIG_PRINTK=y
 
@@ -210,9 +210,9 @@ CONFIG_LORAWAN_NVM_SETTINGS=y
 ### 3.3. Các tệp Overlay (`boards/<board>.overlay`)
 Một bo mạch phần cứng chuẩn được định nghĩa sẵn trong thư mục `zephyr/boards/`. Tuy nhiên, trong ứng dụng báo cháy thực tế, chúng ta sẽ gắn thêm cảm biến khói, còi chip vào các chân GPIO cụ thể.  
 Thay vì sửa trực tiếp vào file gốc của hệ điều hành, Zephyr cho phép tạo các tệp **Devicetree Overlay** đặt trong thư mục `boards/` của ứng dụng:
-- Nếu build cho bo `rak3172`, Zephyr sẽ tự động nạp [app/boards/rak3172.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/rak3172.overlay).
-- Nếu build cho bo `nucleo_wl55jc`, Zephyr sẽ tự động nạp [app/boards/nucleo_wl55jc.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/nucleo_wl55jc.overlay).
-- Nếu build cho bo `rak11720`, Zephyr sẽ tự động nạp [app-rak11720/boards/rak11720.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/boards/rak11720.overlay).
+- Nếu build cho bo `rak3172`, Zephyr sẽ tự động nạp [rak3172/boards/rak3172.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/rak3172.overlay).
+- Nếu build cho bo `nucleo_wl55jc`, Zephyr sẽ tự động nạp [rak3172/boards/nucleo_wl55jc.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/nucleo_wl55jc.overlay).
+- Nếu build cho bo `rak11720`, Zephyr sẽ tự động nạp [rak11720/boards/rak11720.overlay](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/boards/rak11720.overlay).
 
 *(Hiện tại, các tệp overlay này mới chứa các ghi chú thiết kế, sẵn sàng tiếp nhận cấu hình chân ngay khi xác định được sơ đồ mạch phần cứng thực tế).*
 
@@ -222,9 +222,9 @@ Thay vì sửa trực tiếp vào file gốc của hệ điều hành, Zephyr ch
 
 Khi bạn thực hiện lệnh biên dịch, ví dụ:
 ```bash
-west build -b nucleo_wl55jc/stm32wl55xx app -d app/build
+west build -b nucleo_wl55jc/stm32wl55xx app -d rak3172/build
 ```
-Hệ thống build sẽ tạo ra thư mục output `app/build/`. Bên trong thư mục con `app/build/zephyr/` chứa các tệp nhị phân và các tệp báo cáo cực kỳ quan trọng:
+Hệ thống build sẽ tạo ra thư mục output `rak3172/build/`. Bên trong thư mục con `firmware/build/rak3172/zephyr/` chứa các tệp nhị phân và các tệp báo cáo cực kỳ quan trọng:
 
 1. **Các tệp nhị phân thực thi:**
    - `zephyr.elf`: Tệp nhị phân định dạng ELF (Executable and Linkable Format). Chứa toàn bộ mã máy cùng bảng ký hiệu hàm, biến và thông tin gỡ lỗi (debug symbols). Tệp này được sử dụng bởi GDB hoặc trình nạp ST-Link/J-Link khi debug.
@@ -239,7 +239,7 @@ Hệ thống build sẽ tạo ra thư mục output `app/build/`. Bên trong thư
 ## 5. Tóm tắt chương
 
 - **West** là công cụ meta-tool quản lý đa kho lưu trữ. Tệp [west.yml](file:///home/dashtrad/Documents/fire-alarm_lorawan/west.yml) đóng vai trò manifest, sử dụng `name-allowlist` để chỉ tải đúng 5 module cần thiết, giúp tiết kiệm dung lượng đĩa và tránh xung đột.
-- **Topology của dự án:** Manifest repo đặt tại gốc, mã nguồn ứng dụng nằm độc lập tại [app/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/) và [app-rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/) (out-of-tree application).
+- **Topology của dự án:** Manifest repo đặt tại gốc, mã nguồn ứng dụng nằm độc lập tại [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) và [rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/) (out-of-tree application).
 - **Quy chuẩn định danh Target:** Chuẩn Zephyr 4.x sử dụng cú pháp `<board>/<qualifiers>` (ví dụ: `rak3172/stm32wle5xx`, `nucleo_wl55jc/stm32wl55xx`, `rak11720/apollo3_blue`).
 - **Thành phần ứng dụng:** `CMakeLists.txt` (khai báo mã nguồn/thư viện), `prj.conf` (bật tính năng phần mềm), `.overlay` (bổ sung/ghi đè phần cứng).
 - **Thành phẩm thư mục build:** Chứa các file thực thi (`zephyr.elf`, `zephyr.bin`, `zephyr.hex`) cùng 2 file chẩn đoán cốt lõi là `.config` (xác nhận Kconfig thực tế) và `zephyr.dts` (xác nhận sơ đồ phần cứng tổng hợp).
@@ -264,10 +264,10 @@ Chuỗi định danh là `rak3172/stm32wle5xx`.
 </details>
 
 <details>
-<summary><b>Câu 3: Nếu bạn thêm `CONFIG_LOG=y` vào tệp `app/prj.conf` nhưng sau khi build xong ứng dụng vẫn không in log, bạn cần kiểm tra tệp tin nào trong thư mục build để biết chắc chắn cấu hình này có thực sự được bật hay không?</b></summary>
+<summary><b>Câu 3: Nếu bạn thêm `CONFIG_LOG=y` vào tệp `rak3172/prj.conf` nhưng sau khi build xong ứng dụng vẫn không in log, bạn cần kiểm tra tệp tin nào trong thư mục build để biết chắc chắn cấu hình này có thực sự được bật hay không?</b></summary>
 
 **Đáp án:**  
-Cần kiểm tra tệp `app/build/zephyr/.config`. Đây là tệp cấu hình cuối cùng do hệ thống Kconfig sinh ra sau khi đã xử lý toàn bộ các điều kiện phụ thuộc. Nếu `CONFIG_LOG` không xuất hiện hoặc bị ghi là `# CONFIG_LOG is not set`, điều đó có nghĩa là một tùy chọn phụ thuộc bắt buộc nào đó chưa được đáp ứng.
+Cần kiểm tra tệp `firmware/build/rak3172/zephyr/.config`. Đây là tệp cấu hình cuối cùng do hệ thống Kconfig sinh ra sau khi đã xử lý toàn bộ các điều kiện phụ thuộc. Nếu `CONFIG_LOG` không xuất hiện hoặc bị ghi là `# CONFIG_LOG is not set`, điều đó có nghĩa là một tùy chọn phụ thuộc bắt buộc nào đó chưa được đáp ứng.
 </details>
 
 <details>

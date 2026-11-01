@@ -57,7 +57,7 @@ sequenceDiagram
 ### 1.3. Chi tiết từng giai đoạn
 
 1. **Giai đoạn phần cứng & C Runtime:**
-   Khi bật nguồn, CPU Arm Cortex-M (như STM32WLE5CC trên bo [RAK3172](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/rak3172.overlay) hoặc Apollo3 Blue trên [RAK11720](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/boards/rak11720.overlay)) đọc địa chỉ đỉnh ngăn xếp và địa chỉ của vector Reset từ bảng Vector Table trong Flash. Mã hợp ngữ khởi động sẽ thiết lập con trỏ ngăn xếp (MSP), khởi tạo xung nhịp ban đầu, copy vùng `.data` và clear vùng `.bss`.
+   Khi bật nguồn, CPU Arm Cortex-M (như STM32WLE5CC trên bo [RAK3172](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/rak3172.overlay) hoặc Apollo3 Blue trên [RAK11720](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/boards/rak11720.overlay)) đọc địa chỉ đỉnh ngăn xếp và địa chỉ của vector Reset từ bảng Vector Table trong Flash. Mã hợp ngữ khởi động sẽ thiết lập con trỏ ngăn xếp (MSP), khởi tạo xung nhịp ban đầu, copy vùng `.data` và clear vùng `.bss`.
 2. **Giai đoạn `z_cstart()`:**
    Đây là điểm vào của nhân Zephyr viết bằng C. Hàm này chịu trách nhiệm:
    - Cấu hình kiến trúc CPU (bật FPU nếu có, cấu hình MPU nếu bật `CONFIG_ARM_MPU=y`).
@@ -123,15 +123,15 @@ Zephyr chia toàn bộ dải ưu tiên thành hai nhóm:
 
 ### 2.4. Bài học thực tế từ dự án: Lỗi MPU Fault do Stack Overflow
 
-Trong file cấu hình [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf) và nhật ký kỹ thuật [docs/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/SETUP.md#L513-L524), dự án ghi nhận bài học quan trọng:
-Ban đầu, `CONFIG_MAIN_STACK_SIZE` được để mặc định là 1024 byte. Tuy nhiên, khi gọi hàm `lorawan_join()` trong [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L69), ngăn xếp của `main` phải thực hiện các phép mã hóa AES-128 và tính toán toán học phức tạp của thuật toán tạo khóa LoRaWAN. Ngăn xếp bị tràn vượt qua ranh giới 1024 byte, kích hoạt bộ bảo vệ phần cứng **MPU (Memory Protection Unit)** bắn ra lỗi **MPU Fault (UsageFault / MemManage Fault)** làm vi điều khiển bị sập!
+Trong file cấu hình [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf) và nhật ký kỹ thuật [docs/firmware/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/SETUP.md), dự án ghi nhận bài học quan trọng:
+Ban đầu, `CONFIG_MAIN_STACK_SIZE` được để mặc định là 1024 byte. Tuy nhiên, khi gọi hàm `lorawan_join()` trong [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L74), ngăn xếp của `main` phải thực hiện các phép mã hóa AES-128 và tính toán toán học phức tạp của thuật toán tạo khóa LoRaWAN. Ngăn xếp bị tràn vượt qua ranh giới 1024 byte, kích hoạt bộ bảo vệ phần cứng **MPU (Memory Protection Unit)** bắn ra lỗi **MPU Fault (UsageFault / MemManage Fault)** làm vi điều khiển bị sập!
 
 Sau khi cấu hình tăng lên:
 ```ini
 CONFIG_MAIN_STACK_SIZE=2048
 CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=2048
 ```
-Mã nguồn đã chạy ổn định và thực hiện join OTAA thành công trên bo [NUCLEO-WL55JC1](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/ARCHITECTURE.md#L142-L146).
+Mã nguồn đã chạy ổn định và thực hiện join OTAA thành công trên bo [NUCLEO-WL55JC1](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/ARCHITECTURE.md#L142-L146).
 
 ---
 
@@ -177,7 +177,7 @@ flowchart TD
     end
 ```
 
-Ví dụ điển hình trong [app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c#L28-L31):
+Ví dụ điển hình trong [rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c#L28-L31):
 Khi chip vô tuyến phát ngắt báo có sự kiện mới, hàm callback ngắt không hề xử lý logic mạng phức tạp mà chỉ làm một thao tác duy nhất:
 ```c
 void __wrap_smtc_modem_hal_user_lbm_irq(void)
@@ -185,7 +185,7 @@ void __wrap_smtc_modem_hal_user_lbm_irq(void)
     k_sem_give(&lbm_wake); /* Đánh thức thread chính thông qua semaphore */
 }
 ```
-Và trong hàm `main()` ([app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c#L129-L135)), luồng ứng dụng chờ semaphore này để chạy bộ máy xử lý modem (`smtc_modem_run_engine()`):
+Và trong hàm `main()` ([rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c#L129-L135)), luồng ứng dụng chờ semaphore này để chạy bộ máy xử lý modem (`smtc_modem_run_engine()`):
 ```c
 while (true) {
     uint32_t delay_ms = smtc_modem_run_engine();
@@ -235,7 +235,7 @@ Vì `lorawan_send()` là một hàm xử lý dài, có thể phải chờ bộ �
 <summary><b>Câu 4: Khi gặp lỗi MPU Fault (Memory Protection Unit) ngay sau khi ứng dụng thực hiện xong hàm `lorawan_join()`, nguyên nhân phổ biến nhất là gì và cần sửa cấu hình nào trong `prj.conf`?</b></summary>
 
 **Đáp án:**  
-Nguyên nhân phổ biến nhất là **tràn ngăn xếp (Stack Overflow)** của Main Thread. Thuật toán xử lý gói tin tham gia mạng LoRaWAN và mã hóa khóa tiêu tốn nhiều bộ nhớ ngăn xếp hơn kích thước mặc định (1024 byte). Cần sửa trong [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf) bằng cách tăng kích thước stack:
+Nguyên nhân phổ biến nhất là **tràn ngăn xếp (Stack Overflow)** của Main Thread. Thuật toán xử lý gói tin tham gia mạng LoRaWAN và mã hóa khóa tiêu tốn nhiều bộ nhớ ngăn xếp hơn kích thước mặc định (1024 byte). Cần sửa trong [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf) bằng cách tăng kích thước stack:
 `CONFIG_MAIN_STACK_SIZE=2048` và `CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=2048`.
 </details>
 

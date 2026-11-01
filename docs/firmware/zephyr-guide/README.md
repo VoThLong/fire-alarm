@@ -12,8 +12,8 @@
 
 Bộ tài liệu này được biên soạn nhằm cung cấp nền tảng lý thuyết và thực hành có hệ thống về **Zephyr RTOS**, giúp người học hiểu được bản chất vận hành của hệ điều hành nhúng hiện đại và có khả năng tự đọc hiểu, bảo trì và phát triển mã nguồn của hai ứng dụng trong repository:
 
-1. **`app/`**: Ứng dụng LoRaWAN Class A sử dụng ngăn xếp **Semtech LoRaMac-node** thông qua subsystem chuẩn của Zephyr, chạy trên SoC STM32WLE5CC (module [RAK3172](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/rak3172.overlay) và bo thử nghiệm [NUCLEO-WL55JC1](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/boards/nucleo_wl55jc.overlay)).
-2. **`app-rak11720/`**: Ứng dụng LoRaWAN Class A sử dụng thư viện **Semtech LoRa Basics Modem (LBM)** trực tiếp, chạy trên MCU Ambiq Apollo3 Blue kết nối chip vô tuyến Semtech SX1262 ngoài (module [RAK11720](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/boards/rak11720.overlay)).
+1. **`rak3172/`**: Ứng dụng LoRaWAN Class A sử dụng ngăn xếp **Semtech LoRaMac-node** thông qua subsystem chuẩn của Zephyr, chạy trên SoC STM32WLE5CC (module [RAK3172](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/rak3172.overlay) và bo thử nghiệm [NUCLEO-WL55JC1](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/boards/nucleo_wl55jc.overlay)).
+2. **`rak11720/`**: Ứng dụng LoRaWAN Class A sử dụng thư viện **Semtech LoRa Basics Modem (LBM)** trực tiếp, chạy trên MCU Ambiq Apollo3 Blue kết nối chip vô tuyến Semtech SX1262 ngoài (module [RAK11720](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/boards/rak11720.overlay)).
 
 Tài liệu ưu tiên trả lời câu hỏi **"Vì sao hệ thống được thiết kế như vậy?"** và **"Các thành phần liên kết với nhau ra sao?"**, giúp người đọc xây dựng mô hình tư duy đúng đắn trước khi đi sâu vào các bài tập chuyên sâu.
 
@@ -29,7 +29,7 @@ Tài liệu ưu tiên trả lời câu hỏi **"Vì sao hệ thống được th
 | **04** | [Kconfig, Devicetree và Driver Model](04_kconfig_devicetree_driver.md) | Phân biệt rành mạch Kconfig (tính năng phần mềm) và Devicetree (mô tả phần cứng); cơ chế `struct device`, `DEVICE_DT_GET()`, `device_is_ready()` và mối liên kết tay ba lúc build. |
 | **05** | [Các cơ chế Kernel thường dùng](05_cac_co_che_kernel.md) | Thread, Timer (`k_timer`), Workqueue (`k_work`), Semaphore (`k_sem`), Message Queue (`k_msgq`); bảng hướng dẫn chọn cơ chế phù hợp và kiến trúc hướng sự kiện cho cảm biến báo cháy. |
 | **06** | [Quan sát và tìm lỗi (Debugging & Logging)](06_quan_sat_va_tim_loi.md) | Đọc build output (RAM/Flash), kiểm tra `.config` và `zephyr.dts`, UART console, logging subsystem, tra cứu mã lỗi POSIX errno, chẩn đoán lỗi stack overflow (MPU fault) và quy trình 5 bước gỡ lỗi. |
-| **07** | [Áp dụng vào project (RAK3172 & RAK11720)](07_ap_dung_vao_project.md) | Phân tích chi tiết mã nguồn hai ứng dụng `app/` và `app-rak11720/`, khác biệt về SoC/Radio/LoRaWAN backend, cơ chế NVS context/entropy ChaCha20, bảng trạng thái kiểm chứng thực tế và lộ trình nâng cao. |
+| **07** | [Áp dụng vào project (RAK3172 & RAK11720)](07_ap_dung_vao_project.md) | Phân tích chi tiết mã nguồn hai ứng dụng `rak3172/` và `rak11720/`, khác biệt về SoC/Radio/LoRaWAN backend, cơ chế NVS context/entropy ChaCha20, bảng trạng thái kiểm chứng thực tế và lộ trình nâng cao. |
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
     C3 --> C4["Chương 4: Kconfig, Devicetree & Driver Model"]
     C4 --> C5["Chương 5: Các cơ chế Kernel (Timer, Work, Sem, Queue)"]
     C5 --> C6["Chương 6: Logging, Build Report & Chẩn đoán lỗi"]
-    C6 --> C7["Chương 7: Đọc hiểu và phân tích app/ & app-rak11720/"]
+    C6 --> C7["Chương 7: Đọc hiểu và phân tích rak3172/ & rak11720/"]
 
     subgraph CoreFoundations ["Nền tảng lý thuyết hệ điều hành"]
         C1
@@ -72,18 +72,24 @@ flowchart TD
 
 | Thành phần / Mục tiêu | Trạng thái kỹ thuật | Ghi chú & Giới hạn |
 | :--- | :---: | :--- |
-| **NUCLEO-WL55JC1 (`app/`)** | **ĐÃ KIỂM CHỨNG PHẦN CỨNG** | Boot thành công, UART xác nhận, Settings/NVS nạp tốt, OTAA Join thành công vào TTN trên AS923-2, gửi uplink FPort 2 mang payload test (`test`) được TTN tiếp nhận (2026-09-17). |
-| **RAK3172 (`app/`)** | **MỚI BUILD THÀNH CÔNG** | Lệnh build target `rak3172/stm32wle5xx` thành công (Flash 15.844 byte, RAM 4.352 byte). Chưa nạp thành công qua SWD/HydraBus lên phần cứng thực tế. |
-| **RAK11720 (`app-rak11720/`)** | **MỚI BUILD THÀNH CÔNG** | Lệnh build CMake + Ninja target `rak11720/apollo3_blue` thành công, liên kết LBM core và porting layer. Chưa nạp và chưa kiểm chứng radio SX1262 trên phần cứng thực. |
+| **NUCLEO-WL55JC1 (`rak3172/`)** | **ĐÃ KIỂM CHỨNG PHẦN CỨNG** | Boot thành công, UART xác nhận, Settings/NVS nạp tốt, OTAA Join thành công vào TTN trên AS923-2, gửi uplink FPort 2 mang payload test (`test`) được TTN tiếp nhận (2026-09-17). |
+| **RAK3172 (`rak3172/`)** | **MỚI BUILD THÀNH CÔNG** | `west build -d build/rak3172 rak3172` đạt (FLASH 67.348 byte, RAM 12.224 byte — bản LoRaWAN đầy đủ; mốc scaffold tối thiểu cũ là 15.844/4.352 byte). Chưa nạp thành công lên phần cứng RAK thực tế. |
+| **RAK11720 (`rak11720/`)** | **MỚI BUILD THÀNH CÔNG** | `west build -d build/rak11720 rak11720` đạt (FLASH 48.812 byte, RAM 25.224 byte), liên kết LBM core và porting layer. Chưa nạp và chưa kiểm chứng radio SX1262 trên phần cứng thực. |
 | **Cảm biến khói/nhiệt & Còi** | **THIẾT KẾ DỰ KIẾN** | Các file overlay hiện tại chỉ chứa chú thích. Chưa có sơ đồ mạch, kiểu tín hiệu và pinout phần cứng nên chưa cấu hình driver cảm biến. |
 | **Lưu DevNonce qua mất nguồn** | **CHƯA ĐỐI CHIẾU** | Partition NVS đã được bật và ghi nhận build hợp lệ; việc đối chiếu giá trị DevNonce không bị reset sau chu kỳ ngắt nguồn đột ngột chưa được đo đạc thực nghiệm. |
+
+> Ghi chú 2026-11-02: hai ứng dụng đã đổi tên từ `app/` → `rak3172/` và
+> `app-rak11720/` → `rak11720/` trong đợt tái cấu trúc; mỗi app giờ tự khai
+> báo BOARD mặc định và `ZEPHYR_MODULES` trong CMakeLists.txt của mình, build
+> bằng một lệnh `west build` duy nhất. Mọi đường dẫn trong bộ tài liệu này đã
+> được cập nhật theo tên mới.
 
 ---
 
 ## Hướng dẫn đọc tài liệu hiệu quả
 
 1. **Đọc tuần tự từ Chương 1 đến Chương 7**: Các chương được thiết kế có tính kế thừa; thuật ngữ xuất hiện ở chương sau đã được định nghĩa ở chương trước.
-2. **Đối chiếu song song với mã nguồn**: Mỗi chương đều dẫn link trực tiếp tới các file cấu hình và file code trong thư mục [app/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/) và [app-rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/). Hãy mở các file này trong trình soạn thảo để quan sát.
+2. **Đối chiếu song song với mã nguồn**: Mỗi chương đều dẫn link trực tiếp tới các file cấu hình và file code trong thư mục [rak3172/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/) và [rak11720/](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/). Hãy mở các file này trong trình soạn thảo để quan sát.
 3. **Thực hiện câu hỏi tự kiểm tra**: Cuối mỗi chương có từ 3–5 câu hỏi kèm gợi ý trả lời để củng cố kiến thức trước khi chuyển sang chương mới.
 4. **Không copy/paste thông tin nhạy cảm**: Tuyệt đối không lưu các khóa mạng LoRaWAN (AppKey, NwkKey) hay DevEUI của thiết bị thực vào tài liệu hoặc commit lên Git công khai.
 

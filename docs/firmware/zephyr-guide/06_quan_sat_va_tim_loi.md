@@ -26,7 +26,7 @@ Memory region         Used Size  Region Size  %age Used
 
 ### 1.1. Các chỉ số thực tế được ghi nhận trong dự án
 
-Dựa trên các mốc đo lường kỹ thuật trong [README.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/README.md#L70) và [docs/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/SETUP.md#L217):
+Dựa trên các mốc đo lường kỹ thuật trong [README.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/README.md) và [docs/firmware/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/SETUP.md):
 
 1. **Bản scaffold tối thiểu (chưa có LoRaWAN) cho bo RAK3172 (`rak3172/stm32wle5xx`):**
    - **Flash:** 15.844 byte (~6% dung lượng 256 KB của chip STM32WLE5CC).
@@ -44,7 +44,7 @@ Dựa trên các mốc đo lường kỹ thuật trong [README.md](file:///home/
 
 ### 1.2. Hai tệp chẩn đoán "vàng" trong thư mục Build
 
-Nếu hệ thống biên dịch không như ý muốn, hãy mở ngay hai tệp này trong thư mục build (ví dụ `app/build/zephyr/`):
+Nếu hệ thống biên dịch không như ý muốn, hãy mở ngay hai tệp này trong thư mục build (ví dụ `firmware/build/rak3172/zephyr/`):
 1. **`zephyr/.config`:** Liệt kê toàn bộ các biểu tượng Kconfig đã được kích hoạt. Hãy dùng công cụ tìm kiếm xem các tính năng bạn muốn bật có thực sự mang giá trị `=y` hay không.
 2. **`zephyr/zephyr.dts`:** Bản đồ phần cứng tổng hợp cuối cùng. Bạn có thể kiểm tra chính xác xem chân GPIO, xung nhịp Clock, hoặc bí danh `lora0` có được gán đúng địa chỉ vật lý không.
 
@@ -58,7 +58,7 @@ Nếu hệ thống biên dịch không như ý muốn, hãy mở ngay hai tệp 
 
 - **Đặc điểm:** Hoạt động đồng bộ, gửi từng ký tự thẳng ra thanh ghi truyền của UART điều khiển (polling mode).
 - **Ưu điểm:** Cực kỳ nhẹ, sử dụng được ngay cả khi kernel chưa khởi tạo xong hoặc khi hệ thống gặp lỗi nghiêm trọng (Panic).
-- **Ứng dụng trong dự án:** Cả hai ứng dụng [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L1) và [app-rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/main.c#L4) đều bật `CONFIG_PRINTK=y` và dùng `printk()` để xuất các thông báo trạng thái khởi động ra màn hình terminal nối tiếp (tốc độ chuẩn: **115200 baud, 8 data bits, no parity, 1 stop bit - 115200 8N1**).
+- **Ứng dụng trong dự án:** Cả hai ứng dụng [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L1) và [rak11720/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/main.c#L4) đều bật `CONFIG_PRINTK=y` và dùng `printk()` để xuất các thông báo trạng thái khởi động ra màn hình terminal nối tiếp (tốc độ chuẩn: **115200 baud, 8 data bits, no parity, 1 stop bit - 115200 8N1**).
 
 ### 2.2. Hệ thống ghi nhật ký chuyên nghiệp: Zephyr Logging Subsystem
 
@@ -82,7 +82,7 @@ void process_sensor(void) {
 
 > [!TIP]
 > **Kinh nghiệm chọn cổng Serial trên máy tính Linux:**  
-> Theo [docs/GETTING_STARTED.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/GETTING_STARTED.md#L143), không nên mặc định thiết bị nạp luôn xuất hiện ở `/dev/ttyACM0` (nếu cắm nhiều bo mạch, tên cổng sẽ bị hoán đổi ngẫu nhiên). Hãy dùng đường dẫn cố định theo định danh phần cứng:  
+> Theo [docs/firmware/GETTING_STARTED.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/firmware/GETTING_STARTED.md#L143), không nên mặc định thiết bị nạp luôn xuất hiện ở `/dev/ttyACM0` (nếu cắm nhiều bo mạch, tên cổng sẽ bị hoán đổi ngẫu nhiên). Hãy dùng đường dẫn cố định theo định danh phần cứng:  
 > `/dev/serial/by-id/usb-STMicroelectronics_ST-LINK_...`
 
 ---
@@ -97,7 +97,7 @@ Trong Zephyr, hầu hết các hàm gọi hệ thống hoặc driver đều tr�
 - **Giá trị $\ge 0$:** Thực hiện thành công (hoặc trả về số byte xử lý được).
 - **Giá trị $< 0$:** Thực hiện thất bại! Giá trị âm chính là **`-errno`**.
 
-Xem cách xử lý chuẩn mực trong [app/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/src/main.c#L31-L35):
+Xem cách xử lý chuẩn mực trong [rak3172/src/main.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/src/main.c#L35-L40):
 ```c
 ret = settings_subsys_init();
 if (ret < 0) {
@@ -112,12 +112,12 @@ if (ret < 0) {
 | Tên mã lỗi | Giá trị số | Ý nghĩa | Ngữ cảnh xuất hiện thực tế trong dự án |
 | :--- | :---: | :--- | :--- |
 | **`0`** | `0` | **Thành công (OK)** | Khởi tạo driver hoặc join mạng thành công. |
-| **`-ENOENT`** | `-2` | **No such file or directory** | Khi đọc NVS bằng `nvs_read()` nhưng khóa (key) chưa từng được ghi bao giờ ([app-rak11720/src/storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/storage_port.c#L62)). |
+| **`-ENOENT`** | `-2` | **No such file or directory** | Khi đọc NVS bằng `nvs_read()` nhưng khóa (key) chưa từng được ghi bao giờ ([rak11720/src/storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/storage_port.c#L62)). |
 | **`-EIO`** | `-5` | **Input/Output error** | Lỗi phần cứng vật lý: Chip vô tuyến SX1262 không phản hồi lệnh SPI, hoặc bus I2C bị đứt dây SDA/SCL. |
 | **`-EBUSY`** | `-16` | **Device or resource busy** | Chip radio đang bận phát sóng gói tin trước đó, chưa thể nhận gói tin mới. |
 | **`-ENODEV`** | `-19` | **No such device** | Gọi hàm `DEVICE_DT_GET()` nhưng thiết bị không có trong Devicetree hoặc driver chưa được khởi tạo. |
 | **`-EINVAL`** | `-22` | **Invalid argument** | Tham số truyền vào sai: ví dụ truyền kích thước DevEUI khác 8 byte, hoặc cấu hình phân vùng NVS không chia hết cho kích thước sector. |
-| **`-ENOSPC`** | `-28` | **No space left on device** | Bộ nhớ Flash/NVS bị đầy không thể lưu thêm context của modem ([storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/app-rak11720/src/storage_port.c#L34)). |
+| **`-ENOSPC`** | `-28` | **No space left on device** | Bộ nhớ Flash/NVS bị đầy không thể lưu thêm context của modem ([storage_port.c](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak11720/src/storage_port.c#L34)). |
 | **`-ETIMEDOUT`** | `-116` | **Connection timed out** | Hết thời gian chờ: Phát lệnh OTAA join nhưng trạm Gateway/TTN không trả lời bản tin Join-Accept. |
 
 ---
@@ -128,7 +128,7 @@ if (ret < 0) {
 - **Hiện tượng:** Ứng dụng khởi động bình thường, in log qua UART tốt, nhưng ngay khi gọi hàm mã hóa hoặc tham gia mạng LoRaWAN thì vi điều khiển bị treo cứng, in ra màn hình thông báo:
   `***** USAGE FAULT *****` hoặc `***** MPU FAULT: Data Access Violation *****`
 - **Nguyên nhân:** Biến cục bộ trong các hàm mã hóa LoRaWAN vượt quá giới hạn 1024 byte của ngăn xếp. Cơ chế phần cứng MPU của chip ARM Cortex-M phát hiện việc ghi lấn sang vùng nhớ khác và ngắt khẩn cấp để bảo vệ hệ thống.
-- **Biện pháp xử lý:** Tăng kích thước ngăn xếp trong [app/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/app/prj.conf#L11) lên:
+- **Biện pháp xử lý:** Tăng kích thước ngăn xếp trong [rak3172/prj.conf](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/prj.conf#L11) lên:
   `CONFIG_MAIN_STACK_SIZE=2048`
 
 ### 4.2. Lỗi `device_is_ready()` trả về `false`
@@ -141,7 +141,7 @@ if (ret < 0) {
 ### 4.3. Lỗi vòng lặp Kconfig lồng nhau khi manifest đặt ở thư mục gốc
 - **Hiện tượng:** Khi gõ lệnh `west build`, hệ thống báo lỗi xung đột Kconfig lặp vô tận liên quan đến tên thư mục project.
 - **Nguyên nhân:** Do file `west.yml` đặt tại thư mục gốc, hệ thống dò tìm module tự động của Zephyr nhận nhầm chính project là một module.
-- **Biện pháp xử lý:** Truyền danh sách module tường minh qua biến `-DZEPHYR_MODULES` như đã ghi nhận trong [docs/SETUP.md](file:///home/dashtrad/Documents/fire-alarm_lorawan/docs/SETUP.md#L77-L84).
+- **Biện pháp xử lý:** Truyền danh sách module tường minh qua biến `-DZEPHYR_MODULES` như đã ghi nhận trong [comment ZEPHYR_MODULES trong CMakeLists.txt của app](file:///home/dashtrad/Documents/fire-alarm_lorawan/firmware/rak3172/CMakeLists.txt).
 
 ---
 
@@ -173,7 +173,7 @@ flowchart TD
 ## 7. Câu hỏi tự kiểm tra
 
 <details>
-<summary><b>Câu 1: Hàm `settings_subsys_init()` trong `app/src/main.c` trả về giá trị `-19`. Dựa vào bảng mã lỗi POSIX errno của Zephyr, đây là lỗi gì và gợi ý cách khắc phục?</b></summary>
+<summary><b>Câu 1: Hàm `settings_subsys_init()` trong `rak3172/src/main.c` trả về giá trị `-19`. Dựa vào bảng mã lỗi POSIX errno của Zephyr, đây là lỗi gì và gợi ý cách khắc phục?</b></summary>
 
 **Đáp án:**  
 Mã lỗi `-19` là **`-ENODEV` (No such device)**.  
