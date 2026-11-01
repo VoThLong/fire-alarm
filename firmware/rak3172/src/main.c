@@ -3,15 +3,19 @@
 #include <zephyr/sys/printk.h>
 #include <zephyr/lorawan/lorawan.h>
 #include <zephyr/settings/settings.h>
+#if __has_include("../local/lorawan_credentials.h")
 #include "../local/lorawan_credentials.h"
-
+#define HAS_LOCAL_CREDENTIALS 1
 static uint8_t dev_eui[] = LORAWAN_DEV_EUI;
 static uint8_t join_eui[] = LORAWAN_JOIN_EUI;
 static uint8_t app_key[] = LORAWAN_APP_KEY;
-
 BUILD_ASSERT(sizeof(dev_eui) == 8, "DevEUI requires 8 bytes");
 BUILD_ASSERT(sizeof(join_eui) == 8, "JoinEUI requires 8 bytes");
 BUILD_ASSERT(sizeof(app_key) == 16, "AppKey requires 16 bytes");
+#else
+#define HAS_LOCAL_CREDENTIALS 0
+#endif
+
 BUILD_ASSERT(IS_ENABLED(CONFIG_LORAWAN_NVM_SETTINGS),
              "Persistent LoRaWAN NVM required");
 
@@ -35,6 +39,7 @@ int main(void)
     }
     printk("Settings/NVS initialized\n");
 
+#if HAS_LOCAL_CREDENTIALS
     ret = lorawan_set_region(LORAWAN_REGION_AS923);
     if (ret < 0) {
         printk("ERROR: region selection: %d\n", ret);
@@ -84,5 +89,8 @@ int main(void)
     }
 
     printk("Unconfirmed uplink completed: FPort 2, payload test\n");
+#else
+    printk("No RAK3172 credentials in rak3172/local/; OTAA join skipped\n");
+#endif
     return 0;
 }

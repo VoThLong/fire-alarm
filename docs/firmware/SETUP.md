@@ -1,5 +1,10 @@
 # Thiết lập môi trường
 
+> **Lưu ý 2026-11-02:** tài liệu này viết trước khi tái cấu trúc — mọi
+> đường dẫn `app/`, `app-rak11720/` và các lệnh `west config` default
+> board/`Zephyr_DIR` trong đây đã lỗi thời. Lệnh hiện hành xem
+> [GETTING_STARTED.md](GETTING_STARTED.md) và `firmware/README.md`.
+
 Người dựng project từ bản clone mới: bắt đầu tại
 [GETTING_STARTED.md](GETTING_STARTED.md). Tài liệu này giữ chi tiết môi
 trường máy gốc và các mốc đã kiểm chứng, không chạy tuần tự mọi block lịch sử.

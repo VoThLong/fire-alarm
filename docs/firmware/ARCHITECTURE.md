@@ -1,5 +1,10 @@
 # Kiến trúc hệ thống
 
+> **Lưu ý 2026-11-02:** tài liệu này viết trước khi tái cấu trúc. Hiện
+> hai app nằm ở `firmware/rak3172/` và `firmware/rak11720/`, độc lập hoàn
+> toàn (mỗi app tự mang default board + module list); tổng quan hiện hành
+> xem `firmware/README.md`.
+
 ## Cấu trúc project
 
 Application nằm trong `app/`. Zephyr core và các module upstream nằm trong cùng
