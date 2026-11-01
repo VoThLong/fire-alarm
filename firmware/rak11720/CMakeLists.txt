@@ -26,6 +26,31 @@ set(LBM_MODEM_TRACE OFF CACHE BOOL "LBM modem trace" FORCE)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../modules/lib/lora-basics-modem/lbm_lib
                  ${CMAKE_CURRENT_BINARY_DIR}/lbm_lib)
 
+# lbm_lib is a standalone CMake project (it calls project() itself), so its
+# targets do NOT inherit Zephyr's ARM toolchain flags; without these the
+# engine compiles as ARM-mode code a Cortex-M4 cannot execute (Usage Fault,
+# PC=0). Force the Zephyr arch flags onto every lbm_lib target, recursively.
+function(force_lbm_arch_flags dir)
+  get_property(tgts DIRECTORY ${dir} PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(t ${tgts})
+    get_property(ttype TARGET ${t} PROPERTY TYPE)
+    if(NOT ttype STREQUAL "INTERFACE_LIBRARY")
+      target_compile_options(${t} PRIVATE
+        -mcpu=cortex-m4 -mthumb -mabi=aapcs -mfp16-format=ieee -mtp=soft)
+    endif()
+  endforeach()
+  get_property(subs DIRECTORY ${dir} PROPERTY SUBDIRECTORIES)
+  foreach(d ${subs})
+    if(IS_ABSOLUTE "${d}")
+      cmake_path(SET sub_abs NORMALIZE "${d}")
+    else()
+      cmake_path(SET sub_abs NORMALIZE "${dir}/${d}")
+    endif()
+    force_lbm_arch_flags(${sub_abs})
+  endforeach()
+endfunction()
+force_lbm_arch_flags(${CMAKE_CURRENT_LIST_DIR}/../modules/lib/lora-basics-modem/lbm_lib)
+
 target_link_libraries(app PRIVATE lora_basics_modem_core LoRaBasicsModemApi)
 target_sources(app PRIVATE src/main.c src/random_port.c src/storage_port.c)
 
