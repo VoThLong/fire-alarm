@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "SmokeDetector_Custom")(type "KiCad")(uri "${KIPRJMOD}/libraries/SmokeDetector_Custom.pretty")(options "")(descr "Altium-derived RAK3172, Smoke IR Sensor and 5-pad buttons"))
+)
