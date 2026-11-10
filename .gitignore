@@ -31,3 +31,6 @@ compile_commands.json
 local/
 *.pem
 *.key
+
+/pcb/DoAn1PCB/
+/pcb/rev100/TTLab_Cognitive_LPWAN/
