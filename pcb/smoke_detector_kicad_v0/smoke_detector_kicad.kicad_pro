@@ -665,7 +665,7 @@
         "uuid": "10c34650-e1ba-4f7f-881f-d6e5b6ef2481"
       }
     ],
-    "used_designators": "J_PWR_IN1,J_SOUND1,SW_BOOT1,SW_RESET1",
+    "used_designators": "#PWR1-4,#PWR9,#PWR11-13,#PWR31-32,C6-8,C10-12,D3,J1-4,J_PWR_IN1,J_SOUND1,R11-13,SW_BOOT1,SW_RESET1,U3,U7-9",
     "variants": []
   },
   "sheets": [
