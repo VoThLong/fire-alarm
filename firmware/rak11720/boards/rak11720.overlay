@@ -1,7 +1,47 @@
 /*
  * RAK11720 fire alarm application overlay.
  *
- * The upstream board devicetree already defines the SX1262, its SPI and GPIO
- * connections, the UART console, and the flash storage partition. Add sensor
- * and local alarm peripherals here once their wiring and pinout are known.
+ * Local alarm hardware (hand-soldered breakout, pad map from the RAK11720
+ * datasheet):
+ * - MAX30105 smoke sensor on I2C2: GP25 = SDA, GP27 = SCL, address 0x57
+ *   (0xae W / 0xaf R, verified with HydraBus; 0x15 is the PART_ID, not the
+ *   address). The LED-PA registers sit at 0x0c/0x0d/0x0e with slot config
+ *   at 0x11/0x12 — verified empirically on the module with HydraBus, and
+ *   this is exactly the register map the in-tree maxim,max30101 driver
+ *   programs. The driver is therefore usable as-is; the config below
+ *   replicates the working HydraBus probe session (see WORKLOG 2026-11-14).
+ * - Buzzer on GP42 (breakout "UART1" TX = gpio32_63 pin 10): the module
+ *   triggers on LOW, so the line is active-low and idles HIGH — the buzzer
+ *   must stay silent while the pad floats at boot.
+ * - Alarm LED on GP43 (breakout "UART1" RX = gpio32_63 pin 11): LED +
+ *   series resistor to GND, active high.
  */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+&i2c2 {
+	max30105: max30105@57 {
+		compatible = "maxim,max30101";
+		reg = <0x57>;
+		acq-mode = "multi-led";
+		led-slot = <1 2 0 0>;
+		led-pa = [ 24 24 00 ];
+		smp-ave = <4>;
+		adc-rge = <4096>;
+		smp-sr = <100>;
+		led-pw = <411>;
+		fifo-rollover-en;
+		fifo-watermark = <15>;
+	};
+};
+
+/ {
+	buzzer: buzzer {
+		compatible = "fire-alarm,gpio-output";
+		gpios = <&gpio32_63 10 GPIO_ACTIVE_LOW>;	/* GP42 */
+	};
+
+	alarm_led: alarm-led {
+		compatible = "fire-alarm,gpio-output";
+		gpios = <&gpio32_63 11 GPIO_ACTIVE_HIGH>;	/* GP43 */
+	};
+};

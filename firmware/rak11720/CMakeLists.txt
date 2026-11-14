@@ -52,7 +52,9 @@ endfunction()
 force_lbm_arch_flags(${CMAKE_CURRENT_LIST_DIR}/../modules/lib/lora-basics-modem/lbm_lib)
 
 target_link_libraries(app PRIVATE lora_basics_modem_core LoRaBasicsModemApi)
-target_sources(app PRIVATE src/main.c src/random_port.c src/storage_port.c)
+target_sources(app PRIVATE src/main.c src/app_lorawan.c src/app_alarm.c
+                           src/app_smoke.c src/random_port.c
+                           src/storage_port.c)
 
 # Zephyr 4.4.0 supplies placeholder LBM context functions.
 zephyr_link_libraries(
@@ -60,3 +62,4 @@ zephyr_link_libraries(
   -Wl,--wrap=smtc_modem_hal_context_store
   -Wl,--wrap=smtc_modem_hal_user_lbm_irq
 )
+

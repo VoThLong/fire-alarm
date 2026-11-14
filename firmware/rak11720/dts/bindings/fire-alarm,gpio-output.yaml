@@ -1,0 +1,16 @@
+# Simple GPIO output driven directly by the application: the fire alarm
+# buzzer (active-low module input) and the alarm LED. Both are plain
+# on/off lines with no driver of their own; the app reads them with
+# GPIO_DT_SPEC_GET().
+description: Fire alarm local GPIO output (buzzer, LED)
+
+compatible: "fire-alarm,gpio-output"
+
+properties:
+  gpios:
+    type: phandle-array
+    required: true
+    description: |
+      GPIO controlling the output. Keep the flags so the idle level is
+      encoded in the devicetree (buzzer: GPIO_ACTIVE_LOW, LED:
+      GPIO_ACTIVE_HIGH).
