@@ -33,12 +33,10 @@
   - [1.2. Vô hiệu hóa xác thực mật khẩu](#12-vô-hiệu-hóa-xác-thực-mật-khẩu)
   - [1.3. Cấu hình tường lửa (Firewall)](#13-cấu-hình-tường-lửa-firewall)
   - [1.4. Kiểm thử kết nối (Verification)](#14-kiểm-thử-kết-nối-verification)
-- [2. KẾT QUẢ HIỆN TẠI](#2-kết-quả-hiện-tại)
-
+- [2. TEST WEB TĨNH HELLO WORD](#2-test-web-tĩnh-hello-world)
+- [3. KẾT QUẢ HIỆN TẠI](#3-kết-quả-hiện-tại)
 ---
-tại
 ## 1. CẤU HÌNH SERVER VÀ BẢO MẬT
-
 ### 1.1. Thiết lập đăng nhập SSH Key
 
 Để tăng cường bảo mật cho máy chủ AlmaLinux (221.121.5.80), hệ thống được cấu hình sử dụng SSH Key thay cho mật khẩu truyền thống. Các lệnh đã thực hiện trên máy trạm Fedora:
@@ -106,9 +104,27 @@ Kết quả trả về mã trạng thái `HTTP/1.0 200 OK`, xác nhận cổng 8
 
 ---
 
-## 2. KẾT QUẢ HIỆN TẠI
+## 2. TEST WEB TĨNH HELLO WORLD
 
-* Máy chủ đã được bảo vệ trước các cuộc tấn công dò mật khẩu tự động nhờ cơ chế xác thực bằng SSH Key.
-* Mở thành công Port, truy cập được các port HTTP/HTTPS/SSH.
+* Truy cập được ip server
+```bash
+python3 -m http.server 80
+curl -I 221.121.5.80
+```
 
-## 3. ĐỢI
+* Tải xuống 1 số tài nguyên cho docker
+```bash
+dnf install -y dnf-plugins-core
+dnf config-manager --add-repo [https://download.docker.com/linux/centos/docker-ce.repo](https://download.docker.com/linux/centos/docker-ce.repo)
+dnf install -y docker-ce docker-ce-cli containerd.io
+systemctl enable --now docker
+```
+
+* Sử dụng docker và HTML để hiện ra màn hình hello worldworld
+```bash
+mkdir -p /opt/hello-web
+cd /opt/hello-web
+echo "<h1>hello world</h1>" > index.html
+docker run -d -p 80:80 --name static-web -v /opt/hello-web:/usr/share/nginx/html:ro nginx:alpine
+```
+## 3. KẾT QUẢ HIỆN TẠI
