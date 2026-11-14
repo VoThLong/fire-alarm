@@ -1878,3 +1878,359 @@ dấu phần lịch sử, zephyr-guide cập nhật toàn bộ đường dẫn/a
 GETTING_STARTED thêm mục xử lý sự cố thường gặp. VPS_Server.md được chuyển
 sang `docs/web/` bởi chủ sở hữu ngoài phạm vi đợt này; `docs/web/` của team
 web chưa commit, không đụng đến.
+
+## 2026-11-14
+
+### 18:56 ICT — Chốt phần cứng thiết bị: bỏ rak3172, chọn MAX30105, phân công còi/LED
+
+Phiên này không thay đổi code; chỉ chốt phạm vi và các quyết định phần cứng
+vốn kìm mốc B6 của roadmap. Ghi nhận trước khi triển khai logic.
+
+**Phạm vi: bỏ app rak3172.** Người dùng xác nhận "không sử dụng rak3172
+nữa" — rak11720/LBM là app duy nhất của thiết bị. Thư mục `rak3172/`
+(together với `local/` credentials đã verify trên Nucleo) và các nhắc đến
+trong README firmware / ARCHITECTURE.md vẫn còn nguyên trong repo, chưa dọn;
+việc dọn cần một đợt docs-sync riêng.
+
+**Bối cảnh working tree:** trước phiên, tree đã có thay đổi chưa commit
+(không do phiên này thực hiện): `rak11720/src/main.c` được tách thành loop
+heartbeat 30 s (FPort 2, bộ đếm seq 4 byte big-endian) + module mới
+`src/app_lorawan.c/.h` đóng gói toàn bộ LBM (msgq depth 4 + worker thread
+prio 2, API `app_lorawan_init` / `app_lorawan_is_joined` /
+`app_lorawan_send_uplink(port, data, len, confirmed)`). API queue này là
+nền cho thread sản xuất sự kiện báo cháy sắp tới.
+
+**Cảm biến khói: MAX30105** (icdayroi, ~190k₫) — particle-sensing quang học,
+I2C addr 0x15, chân INT active-low có pull-up. Board dts đã có sẵn `i2c2`
+trạng thái okay trên GP25/GP27 (IOM2, 100 kHz); app cần thêm `CONFIG_I2C=y`
+và node cảm biến trong `rak11720.overlay` (file hiện chỉ có chú thích).
+Zephyr 4.4.0 có driver `drivers/sensor/maxim/max30101/` (FIFO 18-bit, kênh
+RED/IR/GREEN, trigger qua INT; `CONFIG_MAX30101`) — MAX30105 tương thích
+thanh ghi phần lớn với MAX30101 nên dùng `compatible = "maxim,max30101"`
+là hướng rẻ nhất, cần verify trên hardware; fallback là module I2C tự đọc
+trong app. Điểm thiết kế quan trọng: MAX30105 **không có ngưỡng cứng**
+(khác MQ-2) — toàn bộ thuật toán dò khói (baseline động, ngưỡng,
+hysteresis, xác nhận N mẫu liên tiếp) phải viết trong firmware.
+
+**Board ra chân tự hàn của người dùng:** chỉ có header UART0, UART1, SPI,
+SWD và hai header I2C hàn song song trên cùng cặp dây GP25/GP27 (người
+dùng xác nhận qua schematic — module chỉ có một I2C). Không có header GPIO
+thuần. Ánh xạ theo datasheet RAK11720:
+
+| Header | Pad module | Trong Zephyr | Vai trò |
+|---|---|---|---|
+| UART0 | GP39/GP40 | `uart0` | console — không đụng |
+| UART1 (datasheet ghi "UART2 Interface") | GP42/GP43 | `gpio32_63` pin 10/11 | còi / LED |
+| SPI | GP5/6/7 + NSS GP1 | `spi0` (board dts đang bật) | spare |
+| SWD | GP20/21 | — | debug — không đụng |
+| I2C | GP25/27 | `i2c2` | MAX30105 |
+
+**Còi: "Module Buzzer 5V"** (icdayroi, ~12k₫) — nguồn 3.3–5 V, **kích
+hoạt mức thấp** (TTL low). Chân điều khiển = GP42. Overlay bắt buộc dùng
+`GPIO_ACTIVE_LOW` + `GPIO_OUTPUT_INACTIVE` lúc boot (inactive của chân
+active-low = mức cao = im); cấu hình ngược cực tính sẽ hú ngay khi bật
+nguồn. Active/passive chưa xác nhận — test khi nhận hàng: cấp VCC rồi nối
+SIG xuống GND, kêu liền là active; nếu passive thì dùng PWM phần cứng
+`drivers/pwm/pwm_ambiq_timer.c` (có sẵn trong Zephyr 4.4.0, đã kiểm tra)
+thay vì bit-bang. GPIO Apollo3 chỉ đẩy vài mA — module có tầng transistor
+nên nối trực tiếp được.
+
+**LED báo động: GP43** (pin 11 của `gpio32_63`), active-high, LED + điện
+trở 1–2.2 kΩ xuống GND (~1–2 mA). Phương án tạm thời không cần hàn: LED
+onboard GP44 (xanh lá, alias `led1`) / GP45 (xanh dương, alias `led0`).
+
+**Còn mở:** xác nhận active/passive của còi trên hardware; payload schema
+với team web (B7 — còi/LED đã chốt nên B6 hoàn tất); verify driver
+max30101 với MAX30105 thật; dọn docs rak3172 (README firmware bảng trạng
+thái, ARCHITECTURE.md).
+
+### 19:16 ICT — Triển khai luồng báo cháy: overlay + app_alarm + app_smoke
+
+Code mới trong `rak11720/` (chưa commit, chồng lên refactor
+`app_lorawan` có sẵn trong working tree):
+
+- `boards/rak11720.overlay` (trước chỉ có chú thích) — ba node:
+  - `max30105@57` trên `&i2c2`, `compatible = "maxim,max30101"`, cấu hình
+    nhân bản chính xác session HydraBus đã verify: `smp-ave=<4>`,
+    `adc-rge=<4096>`, `smp-sr=<100>`, `led-pw=<411>`,
+    `led-pa=[24 24 00]`, `led-slot=<1 2 0 0>`, rollover on, watermark 15
+    → FIFO_CFG 0x4F, SPO2 0x27, slots 0x11=0x21, LED PA 0x0C/0x0D=0x24,
+    0x0E/0x0F=0 — khớp từng byte với probe. Chỉ bật slot 1+2 (hai kênh
+    mạnh nhất; slot 3 đọc ~30 counts, bỏ).
+  - `buzzer` (GP42, `GPIO_ACTIVE_LOW`) và `alarm-led` (GP43,
+    `GPIO_ACTIVE_HIGH`) với compatible app riêng
+    `dts/bindings/fire-alarm,gpio-output.yaml` — node không có binding
+    thì Zephyr không sinh macro thuộc tính (đã đụng lỗi này: gpios bị
+    bỏ qua khi build, sửa bằng binding riêng).
+- `prj.conf`: thêm `CONFIG_I2C`, `CONFIG_GPIO`, `CONFIG_SENSOR`,
+  `CONFIG_MAX30101`.
+- `src/app_alarm.c/.h` — thread 100 ms tick render trạng thái báo động:
+  còi theo pattern EN 54-3 (3 x 1s kêu + 1s nghỉ, sau đó 3s nghỉ, chu kỳ
+  8s), LED sáng đứng trong suốt thời gian báo động. `app_alarm_set()` chỉ
+  đặt cờ atomic — không tham chiếu LoRaWAN bất kỳ đâu (invariant
+  ARCHITECTURE.md). Cấu hình GPIO ngay đầu thread; nếu GPIO fail thì còi
+  tắt, chỉ in lỗi.
+- `src/app_smoke.c/.h` — thread dò khói 25 Hz (40 ms): đọc 2 kênh FIFO
+  qua sensor API (`SENSOR_CHAN_RED` = slot 1, `SENSOR_CHAN_IR` = slot 2),
+  primary = slot 1 (kênh mạnh nhất trong probe, ~1150 vs ~720). Baseline
+  EMA α≈1/256 (τ≈10 s), đóng băng khi đang báo động. Báo động khi
+  `ir > baseline + max(baseline/2, 300)` giữ liên tục 2.5 s, hoặc trip
+  nhanh khi `ir > baseline*4 + 20000`; xóa báo động khi `ir <= baseline +
+  baseline/8` giữ 8 s rồi re-seed baseline. Mọi ngưỡng là placeholder —
+  chờ calibration với khói thật trên hardware (đã in log `smoke: ch=...
+  base=...` mỗi giây để hiệu chỉnh). Khi trạng thái đổi: báo còi/LED
+  trước, rồi uplink FPort 2 confirmed, payload v0 1 byte (0x01 báo động,
+  0x02 xóa) — **tạm thời**, chờ payload schema (B7).
+- `main.c` gọi `app_smoke_init()` sau `app_lorawan_init()`; sensor fail
+  không dừng máy (heartbeat vẫn chạy). `CMakeLists.txt` thêm 2 source
+  mới.
+
+Kiến thức part-numbers rút ra từ probe HydraBus của người dùng (bằng
+chứng hardware thật, ghi đè tài liệu): địa chỉ I2C là **0x57** (0xAE W /
+0xAF R; "0x15" trên trang bán là PART_ID tại reg 0xFF, không phải địa
+chỉ); bản đồ LED-PA của module này là 0x0C/0x0D/0x0E + slot 0x11/0x12 —
+khớp driver `max30101` trong Zephyr, KHÔNG khớp bản đồ SparkFun
+(0x0B/0x0C/0x0D) trong datasheet MAX30105. Probe đọc được 3 kênh
+(1151/720/37 rồi 1159/717/26 — biến đổi giữa 2 lần đọc, sampling chạy).
+
+Build pristine đạt: FLASH 170,288 B / 976 KiB (17.04%), RAM 37,820 B /
+320 KiB (11.54%). Con số tăng so với 48,812 B ngày 2026-11-02 là do bản
+cũ build KHÔNG có credential — gc-sections cắt gần hết engine LBM; bản
+này có credential nên toàn bộ engine + stack LoRaWAN vào (~+90 KB), cộng
+driver I2C/sensor + app báo động (~+30 KB). `.config` xác nhận
+I2C/GPIO/SENSOR/MAX30101 =y; LBM vẫn link đủ (134 symbol smtc_modem);
+buzzer/alarm-led/max30105 có node label trong devicetree generated.
+
+Chưa verify trên hardware: flash + UART chưa chạy; ngưỡng dò khói chưa
+calibrate; active/passive của còi chưa test (SIG xuống GND); chân INT
+của MAX30105 chưa dùng (polling FIFO, đọc khi rỗng trả về mẫu cũ — vô
+hại với EMA). Người dùng tự flash hex
+`build/rak11720/zephyr/zephyr.hex` theo quy trình pyocd đã có.
+
+### 20:03 ICT — Nạp firmware báo cháy lên RAK11720; firmware chạy, đường UART HydraBus kẹt
+
+Nạp thành công firmware mới qua pyocd + ST-LINK/V2 (`pyocd flash -t
+ama3b1kk-kbr`, erased/programmed 172,032 B / 21 sectors — khớp image
+170 KB mới). `storage_partition` ở 0xFC000 nằm ngoài 21 sector bị erase
+(0x00000–0x2A000) nên context LBM/NVS vẫn nguyên — lần boot này đồng
+thời là persistence test nếu đọc được UART.
+
+Chẩn đoán khi UART không có gì (theo thứ tự loại trừ):
+
+1. `pyocd cmd` attach + halt **thành công**: PC = `arch_cpu_idle` +
+   LR = `idle` → firmware **đang chạy bình thường**, CPU nằm WFI trong
+   idle thread; không crash, không fault. `go` resume xong.
+2. `/dev/ttyACM0` mở được (không cần chmod — udev đã 666; by-id xác nhận
+   là HydraBus `usb-Openmoko__Inc._HydraBus_...COM_Port1`). Capture
+   50 s sau reset + 10 s không reset: **0 byte**, dù thread `smoke`
+   in log mỗi giây.
+3. Gửi `help`/`?`/Enter vào cổng: **CLI của HydraBus cũng không trả
+   lời** — kể cả banner lúc connect cũng không có. `lsof` trống (không
+   process nào giữ port), lsusb còn thấy cả hai thiết bị (HydraBus
+   1d50:60a7, ST-LINK 0483:3748).
+
+Kết luận: firmware phía chip OK; **firmware HydraBus kẹt** (CDC không
+phát gì). Replug mềm qua sysfs `authorized` không làm được (sudo cần
+mật khẩu). Cần người dùng rút/cắm lại USB HydraBus (hoặc nhấn nút reset
+trên nó). Lưu ý thêm khi nó sống lại: CDC của HydraBus là **console
+CLI của nó** (như session `i2c1>` của người dùng), KHÔNG phải bridge
+UART trong suốt — muốn nhận UART0 của RAK11720 phải vào mode `uart1`
+của CLI HydraBus (đặt baud rồi `read:N`), hoặc nối break-out USB-UART
+onboard (đường đã verify 2026-11-02, picocom trong suốt). Đề xuất kiểm
+tra chéo độc lập với UART: xem TTN Live data — nếu firmware đã
+`LBM session restored` thì heartbeat 4-byte mỗi 30 s sẽ xuất hiện trên
+TTN dù console câm.
+
+Chưa xác nhận: persistence test (`LBM session restored`), ladder boot,
+giá trị `smoke:` sạch/khói, wiring HydraBus TX/RX/GND khi đã replug.
+
+### 20:25 ICT — Phân tích SWD: code cảm biến đúng, i2c2 OK, sensor NACK; HydraBus CDC không phải bridge UART
+
+Người dùng hỏi "log xuất ra gì" và báo "cảm biến không sáng led". Bé
+giải quyết cả hai bằng forensics SWD trên firmware đang chạy (không cần
+UART):
+
+**Trạng thái cảm biến trong RAM (pyocd halt + read32):**
+- `max30101_data_0` (0x1001027c): `raw={0,0,0}`, `num_channels={0,0,0}`,
+  `total_channels=0` — đúng giá trị khởi tạo tĩnh → init chưa từng hoàn
+  tất (init thành công phải đặt total_channels=2).
+- `max30101_config_0` (0x33f64): `{bus=0x2f454, addr=0x57}` — địa chỉ
+  đúng theo probe.
+- `__devstate_dts_ord_54` (i2c2): init_res=0, initialized=1 → **bus I2C2
+  firmware OK**.
+- `__devstate_dts_ord_55` (max30105): init_res=**5 (EIO)**, initialized=1
+  → init chạy và **fail ở giao dịch I2C** — cảm biến không ACK.
+
+Kết luận: **code cảm biến đúng** (addr, bus, driver config đều đúng);
+lỗi vật lý giữa header I2C breakout và cảm biến (solder lạnh, dây
+SDA/SCL đảo, hoặc header không nối đúng pad 25/27 như schematic đọc).
+LED đỏ sáng trên module = module có điện (LED đo của chip thì IR vô
+hình, đỏ duty-cycle cực ngắn — tối là bình thường).
+
+**Vụ picocom/ttyACM0:** lsof cho thấy picocom của người dùng đang giữ
+ttyACM0 (giải thích mọi capture của tôi = 0 byte). Sau khi người dùng
+đóng, thử lại bằng cả cat lẫn picocom (stdin pipe): picocom connect OK
+nhưng 40 s **không một byte dữ liệu nào từ thiết bị** — HydraBus CDC
+chỉ là console CLI của chính nó (như prompt `i2c1>` của người dùng),
+KHÔNG bridge UART0 của RAK11720 vào USB. Những gì người dùng thấy
+"bình thường" trong picocom là banner CLI HydraBus (hiện sau Enter).
+Nhận log RAK11720 phải qua USB-UART onboard của breakout (đường đã
+verify 2026-11-02, picocom trong suốt) — HydraBus chỉ dùng được cho
+console nếu vào mode `uart1` của CLI và read thủ công.
+
+Đồng thời xác nhận firmware vẫn sống: `pyocd cmd` halt/go được nhiều
+lần, PC ở `arch_cpu_idle`.
+
+**Việc tiếp:** (1) người dùng cắm USB-UART breakout → capture console
+chính thức; (2) test quyết định I2C: chuyển lead probe HydraBus từ
+cảm biến sang chân header I2C của breakout rồi `scan` — tìm thấy 0x57
+nghĩa header KHÔNG nối pad 25/27 (đọc nhầm schematic), không tìm thấy
+nghĩa lỗi solder/đảo SDA-SCL ở chính header; (3) sau khi I2C sống,
+flash không cần đổi — firmware đã đúng, chỉ là wiring.
+
+### 20:46 ICT — PERSISTENCE TEST PASSED (TTN); console forensics: chip phát thật, còn kẹt tiếp xúc
+
+**Mốc A3 của roadmap XONG:** người dùng xác nhận trên TTN Live data
+"uplink đều đều" suốt ~1 giờ chạy firmware mới — session LBM được restore
+từ NVS qua các lần nạp/reset, không join lại, heartbeat 4-byte mỗi 30 s.
+Tức là cả chuỗi porting layer (storage NVS) + firmware báo cháy mới
+(app_lorawan refactor + alarm + smoke skeleton) chạy ổn định trên
+hardware. (Chưa rà chi tiết trên TTN: không có event JOIN mới, f_cnt
+không roll back — người dùng có thể đối chiếu thêm khi tiện.)
+
+**Console forensics (HydraBus):**
+- Replug HydraBus khôi phục CLI; phát hiện mode `uart1` với lệnh
+  `bridge` = bridge UART trong suốt (chỉ thoát bằng nút USER).
+- Tham số uart1 mặc định đã đúng 115200 8N1; wiring đúng hướng
+  (RAK TX→PA10/RX1, RAK RX→PA9/TX1, đã thử cả đảo lại).
+- Bridge bật + pyocd reset trong cửa sổ capture: **0 byte** — kể cả khi
+  nối HydraBus TRỰC TIẾP vào pad module (pad 4 = GP39 TX, bỏ qua
+  breakout).
+- **SWD quyết định: UART0 FR (0x4001c018) = 0x196 → BUSY=1** ngay khi
+  halt sau reset → chip ĐANG chuyển byte ra GP39. Firmware side hoàn
+  toàn sạch; byte có thật trên pad.
+- Còn nghi: tiếp xúc dây kẹp trên pad castellated + dây GND (phải nối
+  trực tiếp pad GND module 11/17/18/23/28/34, không qua breakout).
+- Vụ quyền port: replug USB reset quyền ttyACM0 về 660 (user ngoài nhóm
+  dialout) — mỗi replug cần `sudo chmod 666 /dev/ttyACM0`; nên làm rule
+  udev sau.
+
+**Trạng thái:** firmware + LoRaWAN + persistence = OK, chỉ còn wiring
+vật lý (console UART0 qua breakout + I2C header). Firmware không cần
+đổi. Còn treo: test scan I2C trên header breakout (cần nhấn USER button
+để HydraBus ra khỏi bridge, vào CLI `i2c1` + `scan`).
+
+### 20:55 ICT — Đổi module RAK11720: I2C cảm biến SỐNG, smoke thread lấy mẫu thật
+
+Người dùng thay module RAK11720 khác trên breakout (nghi module cũ hư
+pad) và yêu cầu flash lại. Flash pyocd OK (172,032 B / 21 sectors,
+"identical 0" = ghi thật). Module mới = NVS trống → sẽ join OTAA tươi
+(DevNonce có thể bị TTN từ chối 1-2 lần đầu rồi tự tăng).
+
+SWD trên module mới — **cảm biến SỐNG**:
+- `__devstate_dts_ord_55` (max30105): init_res=**0, initialized** — init
+  thành công (trên module cũ là EIO/NACK).
+- `max30101_data`: total_channels=**2**, num_channels={1,1,0} (RED=slot1,
+  IR=slot2 active), map dựng đúng.
+- Hai lần đọc `raw[]` cách nhau 6 s: slot1 2059→**2065**, slot2
+  3519→**3540** — giá trị biến đổi = thread `smoke` poll 25 Hz lấy mẫu
+  FIFO liên tục. Chuỗi detection (init→FIFO→EMA→state machine) chạy thật.
+  Clean-air baseline ~2065/~3540 (led-pw 411µs/18-bit, khác config probe
+  sáng nay nên khác con số 1150/720 — hợp lệ).
+- Kết luận module cũ: **hư pad** (ít nhất GP25/27); breakout tự hàn với
+  I2C không có lỗi. LED đỏ trên cảm biến giờ phải nhấp nháy mờ (config
+  firmware đã ghi) — người dùng xác nhận bằng mắt.
+
+Còn mở: (1) console vẫn câm qua bridge HydraBus kể cả khi nối trực tiếp
+pad trên module cũ — cần loopback test PA9↔PA10 tách rời lỗi
+HydraBus/ra-RAK, và hỏi vị trí dây UART hiện tại sau khi đổi module;
+(2) xác nhận TTN có join mới của module này; (3) buzzer/LED chưa nối;
+(4) calibrate ngưỡng khói cần console (baseline sạch đã biết ~2065/3540
+— ngưỡng ratio-based tự bám baseline nên không phải đổi code).
+
+### 21:41 ICT — App test UART tối giản rak11720-uart-test (người dùng muốn tự dò console)
+
+Người dùng dừng việc chase console qua tôi, yêu cầu firmware riêng chỉ để
+test log UART. Tạo app mới `firmware/rak11720-uart-test/` (giữ nguyên
+convention app tự trị: CMakeLists tự mang board rak11720/apollo3_blue +
+ZEPHYR_MODULES tường minh cmsis_6+hal_ambiq, KHÔNG có loramac-node/
+lora-basics-modem; prj.conf chỉ PRINTK + BUILD_OUTPUT_HEX). main.c: boot
+in banner cố định (console = uart0 TX GP39, 115200-8N1) rồi `uart-test
+tick N` mỗi 500 ms vô hạn — đầu ra liên tục, dễ bắt bằng adapter/ picocom
+bất kỳ lúc nào sau reset.
+
+Build pristine OK: FLASH 14,896 B / RAM 3,944 B. Đã flash lên module mới
+(16,384 B / 2 sectors) và chạy. Firmware chính (build/rak11720) không
+đụng — flash lại hex đó khi xong test.
+
+Trạng thái console lúc dừng: chip chứng minh phát (SWD FR BUSY=1 trên cả
+2 module); HydraBus bridge RX→USB có chuyển byte (đã nhận rác) nhưng
+không bao giờ dữ liệu sạch ở bất kỳ tổ hợp chân (PA10 / PC7) × tốc độ
+(9600 / 115200); nghi vấn chính: bridge HydraBus lấy mẫu RX lệch tốc —
+chưa loại trừ được dây GND. Hai chân ứng viên UART của firmware HydraBus
+(USART1 PA9/PA10 vs USART6 PC6/PC7) chưa phân biệt được bằng echo vì
+bridge không forward chiều TX.
+
+### 21:48 ICT — CONSOLE SỐNG: boot ladder đầy đủ + smoke log 1 Hz + join lại + heartbeat phát thành công
+
+Người dùng tự tìm ra tổ hợp RX hoạt động bằng app uart-test (dòng
+`uart-test tick` stream sạch 2 Hz qua HydraBus; tổ hợp cụ thể cần người
+dùng ghi lại — chân HydraBus + mode/speed dùng). Từ đó mọi thứ mở:
+
+- Reflash firmware chính (pyocd chỉ ghi lại 2 sector, 19 page identical).
+- Capture boot ladder ĐẦY ĐỦ lần đầu tiên trên board tự hàn: boot →
+  `Alarm thread started` → `LBM reset` → `RAK11720 LBM modem initialized`
+  → `LoRaWAN worker thread started (prio 2)` → `Smoke thread started` →
+  `smoke: ch=1736 1736/2534 base=1741 idle` mỗi giây.
+- Dữ liệu sạch trên console: kênh chính (slot1) ~1697-1797 (nhiễu ±50),
+  kênh phụ (slot2) ~2440-2485, baseline EMA ổn định 1741. Trạng thái
+  `idle` đúng.
+- Join: lần đầu `LBM join failed` (DevNonce replay-guard của TTN — module
+  mới NVS còn data từ lần chạy đầu), LBM tự retry → JOINED →
+  `Main thread: queuing heartbeat #2/#3 to port 2` → `LBM uplink queued:
+  port=2 len=4` → `LBM uplink finished` ×2 — heartbeat 4 byte phát qua
+  radio OK.
+
+**Hệ thống báo cháy đầy đủ chạy trên hardware, console đọc được.** Còn
+lại: buzzer (GP42) + LED (GP43) hàn nối; calibrate ngưỡng khói (đốt nhang
+quan sát `smoke:`); B7 payload schema với team web. Bài học HydraBus lưu
+trong [[rak11720-flashing-setup]]: mode vào bằng lệnh `uart` (không phải
+`uart1`), speed mặc định 9600 phải set 115200 TRƯỚC `bridge`, bridge chỉ
+tin cậy chiều RX→USB, read:N chỉ bắt byte trong cửa sổ lệnh.
+
+### 22:44 ICT — BUZZER WORKS: SWD-forced alarm test nghe rõ pattern EN 54-3
+
+Người dùng nối SIG module còi vào GP42 (TX header "UART2 Interface" của
+breakout — đúng pad còi theo kế hoạch) và cấp nguồn module. Test không
+cần khói: pyocd halt → `write32 0x10012270 (alarm_req) = 1` → go →
+người dùng **nghe rõ "kêu 3 cái, ngưng, lại 3 cái"** = pattern EN 54-3
+(3 nhịp 1 s + gap 1 s + nghỉ 3 s) render bởi app_alarm thread; sau 10 s
+write32 = 0 → tắt. Chuỗi GP42 → app_alarm → còi active-low xác nhận
+end-to-end. Cờ đọc lại = 1 trong lúc bật (chỉ smoke thread mới xóa — đúng
+thiết kế) và test SWD không kích hoạt uplink (không báo động giả lên
+TTN). Còi 5V module nguồn riêng, kích mức thấp khớp đúng trang bán.
+
+Còn lại: LED GP43 (pad 1) — test cùng cách SWD; calibrate ngưỡng khói
+bằng nhang (baseline sạch ~1741, xem `smoke:` tăng bao nhiêu khi có
+khói); B7 payload schema.
+
+### 22:59 ICT — LED CONFIRMED: phần báo động tại chỗ HOÀN CHỈNH
+
+Test SWD-forced lần 3: người dùng xác nhận **LED sáng ĐỨNG suốt chu kỳ
+còi kêu** (đúng thiết kế: còi nhịp EN 54-3, LED steady) trên GP43 + trở.
+Một lần test giữa bị câm — chỉ là dây lỏng, lắp lại hết. Chuỗi còi GP42 +
+LED GP43 + app_alarm thread xác nhận đầy đủ trên hardware. Test bằng
+write32 cờ alarm_req qua SWD là phương pháp chuẩn lặp lại được (không
+gây uplink giả). Còn lại: màn đốt nhang (calibrate ngưỡng + báo động thật
++ uplink 0x01), payload schema B7 với team web.
+
+### 23:36 ICT — Báo cáo đầy đủ của phiên: bao_cao_firmware_bao_chay_2026-11-14.md
+
+Người dùng xác nhận firmware xong chức năng và yêu cầu báo cáo đầy đủ.
+Tạo `docs/firmware/bao_cao_firmware_bao_chay_2026-11-14.md` (8 mục: mục
+tiêu/điểm xuất phát, phần cứng chốt, kiến trúc 4 thread + thuật toán dò
+khói, kiến thức phần cứng bằng chứng thực nghiệm, chuỗi kiểm chứng
+hardware, bảng sự cố–nguyên nhân–giải pháp, hạn chế trung thực, phụ lục
+lệnh chuẩn gồm recipe SWD-forced alarm test). Trạng thái còn mở: calibrate
+khói thật, test nguồn xấu nhất (còi + confirmed TX cùng lúc), B7 payload
+schema, console recipe vào SETUP.md, dọn docs rak3172, commit do chủ repo.
