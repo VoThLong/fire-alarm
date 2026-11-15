@@ -20,6 +20,7 @@ compile_commands.json
 .idea/
 .vscode/
 .cache/
+.zcode/
 *.iml
 
 # Local logs and temporary files
@@ -31,6 +32,11 @@ compile_commands.json
 local/
 *.pem
 *.key
+# Web: .env chứa TTN API key / mật khẩu dashboard (xem web/.env.example)
+/web/.env
+# Web runtime: dependencies + SQLite data
+/web/node_modules/
+/web/data/
 
 /pcb/DoAn1PCB/
 /pcb/rev100/TTLab_Cognitive_LPWAN/

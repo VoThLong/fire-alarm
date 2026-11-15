@@ -11,15 +11,16 @@ công cụ của mình — không ai sửa file của mảng khác.
 | Thư mục | Nội dung | Ghi chú |
 |---|---|---|
 | [firmware/](firmware/README.md) | Firmware Zephyr: `rak3172/` (LoRaMac-node) và `rak11720/` (LoRa Basics Modem) | West workspace; tổng quan và lệnh build trong README riêng |
-| `web/` | Web server (HTML/CSS/JS, Docker) | Chưa có trong repo |
+| [web/](web/README.md) | Dashboard + backend (Node.js, MQTT pull từ TTN, SQLite, Docker) | API key TTN đặt trong `web/.env` (gitignored) |
 | `pcb/` | Thiết kế mạch (KiCad) | Chưa có trong repo |
-| [docs/](docs/) | Tài liệu dùng chung | Hiện mới có tài liệu firmware tại `docs/firmware/` |
+| [docs/](docs/) | Tài liệu dùng chung | `docs/firmware/` (firmware) và `docs/web/` (web: payload schema B7, TTN integration, deploy VPS) |
 
 ## Bắt đầu nhanh
 
 - Dựng firmware từ bản clone mới: [docs/firmware/GETTING_STARTED.md](docs/firmware/GETTING_STARTED.md)
 - Tổng quan firmware (hai app, build một lệnh mỗi app): [firmware/README.md](firmware/README.md)
 - Nhật ký và các mốc kiểm chứng: [docs/firmware/WORKLOG.md](docs/firmware/WORKLOG.md)
+- Chạy dashboard local / deploy lên VPS: [web/README.md](web/README.md) và [docs/web/DEPLOY.md](docs/web/DEPLOY.md)
 
 ## Quy ước chung
 

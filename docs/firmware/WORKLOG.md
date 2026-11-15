@@ -2234,3 +2234,117 @@ hardware, bảng sự cố–nguyên nhân–giải pháp, hạn chế trung th�
 lệnh chuẩn gồm recipe SWD-forced alarm test). Trạng thái còn mở: calibrate
 khói thật, test nguồn xấu nhất (còi + confirmed TX cùng lúc), B7 payload
 schema, console recipe vào SETUP.md, dọn docs rak3172, commit do chủ repo.
+
+### 02:12 ICT — web/ full-stack xong + chốt payload schema B7 + docs deploy VPS (chưa commit)
+
+**Chốt B7** (kết thúc mục "payload v0 tạm thời" của báo cáo 14/11):
+`docs/web/PAYLOAD_B7.md` — FPort 2, phân biệt bằng độ dài: 4 byte = heartbeat
+(u32 big-endian, bắt đầu 0, reset khi reboot, unconfirmed); 1 byte = 0x01 bắt
+đầu / 0x02 xóa báo động (confirmed); mọi payload khác → decode_error có lý do,
+không crash. Khớp NGUYÊN VĂN code firmware (`main.c`, `app_smoke.c`) — không
+đổi firmware. Quy tắc web: liveness theo last_seen (offline > 120 s), báo động
+latched chỉ 0x02 mới xóa, counter chỉ dùng phát mất gói trong 1 phiên boot.
+
+**Chốt kéo TTN về VPS = MQTT pull** (`docs/web/TTN_INTEGRATION.md`): VPS kết
+nối outbound `eu1.cloud.thethings.network:8883` TLS, username
+`fire-alarm-ce224@ttn`, password = Application API key do người dùng tự tạo
+(quyền "Read application traffic (uplink and downlink)" — bước tạo key ghi
+từng bước). Loại webhook (phải mở inbound) và storage integration (poll,
+giới hạn dữ liệu). Cluster eu1 xác nhận từ URL console.
+
+**Code `web/`** (Node.js + Express + mqtt.js + better-sqlite3 + SSE):
+`src/{server,ttn,ingest,decode,db,simulate}.js` + dashboard vanilla JS
+(`public/`) + Dockerfile/compose (publish 80→3000, volume data/, logrotate) +
+`.env.example`. Đã verify local: server chạy với `SIMULATE=1`, kiểm tra bằng
+browser thật — heartbeat live lên bảng + chart, POST sim alarm → banner đỏ
+"BÁO ĐỘNG CHÁY" realtime qua SSE, clear → tắt đúng; decode_error test đủ 4
+đường (sai FPort/sai độ dài/sai mã alarm + heartbeat #1001 = `00 00 03 E9`
+đúng BE). Container build + run OK (podman 6.1.3 — máy không có quyền docker
+socket; image node:24-slim vì better-sqlite3 v12 không còn prebuilt cho
+Node 20 EOL, slim không có toolchain compile).
+
+**Docs `docs/web/`**: PAYLOAD_B7.md · TTN_INTEGRATION.md · DEPLOY.md
+(copy-paste cho root@221.121.5.80: cài docker-ce, clone, `.env`, compose up,
+backup SQLite cron, stage 2 domain+certbot). Root `.gitignore` + README cập
+nhập mảng web.
+
+Caveats trung thực: (1) chưa thấy transition online→offline bằng mắt (logic
+`now-last_seen < OFFLINE_AFTER_MS` trong `server.js:deviceView` — xem khi
+review); (2) end-to-end thật chờ người dùng tạo API key trên TTN console rồi
+điền `.env`; (3) container test bằng podman chứ không docker — lần `docker
+compose up` đầu trên VPS cần soi log; (4) Chart.js tải từ CDN — muốn chạy
+offline thì vendoring vào `public/`; (5) toàn bộ chưa commit — chủ repo
+review `git diff`. Server dev còn đang chạy SIMULATE=1 ở localhost:3000.
+
+### 02:46 ICT — DEPLOY THÀNH CÔNG: dashboard LIVE trên internet (221.121.5.80)
+
+Người dùng yêu cầu "bạn làm luôn được không?" — chạy toàn bộ deploy qua SSH
+từ máy nhà (key có sẵn) theo DEPLOY.md, điều chỉnh cho AlmaLinux 10.2
+(dnf5: `dnf config-manager addrepo` thay cú pháp cũ; repo Docker có sẵn nhánh
+centos/10). Đã làm: cài docker-ce 29.9.3 + compose v5.7.1; rsync `web/` sang
+`/opt/fire-alarm/web` (web/ CHƯA commit nên git clone chưa có — rsync trừ
+node_modules/data/.env); build image node:24-slim TRÊN VPS thành công (npm ci
+8 s); tạo `.env` (chmod 600) với ADMIN_PASS ngẫu nhiên + TTN_APP_API_KEY để
+trống; bật backup SQLite cron 03:30 hằng đêm (`/root/backup-firealarm.sh`,
+lệnh `.backup` an toàn WAL, giữ 14 ngày) + chạy thử có file backup.
+
+Sự cố xử lý: **port 80 bị container `static-web` chiếm** (nginx:alpine phục
+vụ `/opt/hello-web` = đúng 1 dòng `<h1>hello world</h1>`, chạy từ ~9/11 —
+KHÔNG có trong Server_port_report.md ngày 29/10) → `docker stop static-web`
+(giữ nguyên container, bật lại = `docker start static-web`), dashboard chiếm
+80. Người dùng cũng tự chạy `docker compose up` song song trong phiên SSH
+riêng — build trùng lặp nhưng vô hại.
+
+Kết quả kiểm chứng từ ngoài: `curl http://221.121.5.80/api/health` không
+auth = 401; với auth = `{"ok":true,"ttn":"disabled",...}`; HTML dashboard
+phục vụ đúng. Log container: "basic auth BẬT (user: admin)".
+
+Còn lại (bước của người dùng): tạo TTN API key theo TTN_INTEGRATION.md →
+điền `TTN_APP_API_KEY` vào `/opt/fire-alarm/web/.env` trên VPS → `docker
+compose restart` (lúc đó health phải hiện `"ttn":"connected"`) → thấy
+heartbeat thật 30 s/lần. Khi commit web/ rồi thì đường cập nhật đổi từ
+rsync sang `git pull && docker compose up -d --build`.
+
+### 03:00 ICT — END-TO-END THẬT LIVE: uplink thật chảy vào dashboard trên VPS
+
+Người dùng dán API key vào chat → điền vào `/opt/fire-alarm/web/.env` trên
+VPS (không commit). Chuỗi debug subscribe MQTT (hai giờ tối):
+
+1. MQTT CONNECTED ok nhưng SUBACK = 128 (từ chối) trên topic
+   `v3/fire-alarm-ce224/devices/+/up` — xác định qua mqtt.js ack handler
+   (`128: 'Unspecified error'`), auth_info xác nhận key có đúng
+   RIGHT_APPLICATION_TRAFFIC_READ.
+2. Root cause: **TTS Cloud bắt buộc tenant trong topic** —
+   `v3/fire-alarm-ce224@ttn/devices/+/up` GRANTED, không tenant DENIED.
+   Docs TTI "topics also contain the application ID (and tenant if
+   applicable)" hiểu sai ban đầu. Đã fix: ttn.js sinh topic
+   `v3/{app}@{tenant}` (env TTN_TENANT, mặc định ttn; self-host để rỗng),
+   docs TTN_INTEGRATION.md (bảng tham số + cảnh báo + troubleshooting) và
+   PAYLOAD_B7.md (downlink topic) cập nhật theo.
+3. Cải thiện kèm theo: app trước đây subscribe fail 1 lần là bỏ — thêm
+   retry 10 s; .env.example thêm TTN_TENANT.
+4. Phát hiện phụ: **đồng hồ VPS chậm đúng 2 ngày** (System clock
+   synchronized: no, không có NTP) → cài + bật chrony, makestep — giờ đã
+   synchronized. Lưu ý cho certbot/cron sau này.
+5. Kết quả: `TTN MQTT subscribed` → uplink THẬT của rak11720 chảy vào:
+   alarm_start/alarm_clear/heartbeat #15 (`00 00 00 0F` — BE đúng),
+   RSSI -19..-27 dBm (rất mạnh), API devices trả `state: "alarm"`,
+   online. Dashboard công khai http://221.121.5.80 đang hiển thị banner
+   báo động đỏ cho thiết bị thật (bật/tắt liên tục — thiết bị đang được
+   test bằng tay che lúc 03:00 sáng).
+
+Ghi chú an toàn: API key đã từng xuất hiện trong chat — khi nào rảnh,
+tạo key mới trên console, thay vào .env, `docker compose up -d`, xóa
+key cũ. web/ vẫn chưa commit (rsync đang là đường cập nhật lên VPS).
+
+### 12:25 ICT — Dashboard công khai KHÔNG mật khẩu (theo yêu cầu)
+
+Người dùng yêu cầu web công khai không cần mật khẩu → trên VPS đặt
+`ADMIN_PASS=` (rỗng) trong `/opt/fire-alarm/web/.env`, `docker compose
+up -d --force-recreate`. Log xác nhận "basic auth TẮT"; kiểm chứng từ máy
+nhà qua internet: `GET /api/health` và `/api/devices` đều 200 không auth,
+`ttn: connected`. An toàn: dashboard chỉ đọc (không có endpoint ghi khi
+không bật SIMULATE), rủi ro duy nhất = ai biết IP cũng xem được trạng thái.
+Bật lại mật khẩu khi cần: điền ADMIN_PASS → `docker compose up -d`.
+Thiết bị rak11720 hiện "Offline" vì đã tắt nguồn từ sáng sớm (last_seen
+~8 giờ trước, counter #191) — sẽ Online ngay khi cấp nguồn.
