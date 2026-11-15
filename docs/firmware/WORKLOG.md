@@ -2348,3 +2348,71 @@ không bật SIMULATE), rủi ro duy nhất = ai biết IP cũng xem được tr
 Bật lại mật khẩu khi cần: điền ADMIN_PASS → `docker compose up -d`.
 Thiết bị rak11720 hiện "Offline" vì đã tắt nguồn từ sáng sớm (last_seen
 ~8 giờ trước, counter #191) — sẽ Online ngay khi cấp nguồn.
+
+### 12:35 ICT — COMMIT + PUSH web/ (theo chỉ thị của người dùng)
+
+3 commit trên main, rebase lên commit của kilanhat trước rồi push:
+- `44e6491 feat(web)` — toàn bộ web/ (16 files, 2846 dòng): server + dashboard
+  + Docker; commit message ghi luôn gotcha tenant-in-topic.
+- `c47ab6e docs(web)` — PAYLOAD_B7 / TTN_INTEGRATION / DEPLOY.
+- `02cf67f docs` — README gốc (hàng web/), .gitignore (web/.env,
+  node_modules, data, .zcode/), WORKLOG các entry phiên web.
+Push `b6981bd..02cf67f main -> main` — remote ban đầu từ chối vì kilanhat
+vừa push `b6981bd Server report update` (chỉ sửa docs/web/Server_port_report.md,
+không xung đột) → `git pull --rebase` rồi push OK, cây sạch, đã đồng bộ.
+
+Phát hiện từ report mới của kilanhat: container `static-web` (hello world,
+port 80) là test của cậu ấy — đã stop nhường port cho dashboard thật
+(chưa xóa). Repo GitHub là PRIVATE → VPS vẫn cập nhật bằng rsync; muốn đổi
+sang `git pull` thì thêm deploy key (tạo key trên VPS, dán pubkey vào
+GitHub Settings → Deploy keys).
+
+### (15/11) — Báo cáo firmware chi tiết cho báo cáo tổng: bao_cao_firmware.md
+
+Người dùng yêu cầu file báo cáo firmware chi tiết để ghép vào báo cáo tổng
+(cơ sở lý luận, cơ sở kỹ thuật, web, firmware...). Plan-mode: khảo sát 2
+Explore agent (cấu trúc báo cáo giữa kỳ CE224 + kiểm kê tài liệu) → user
+chốt 3 điểm (firmware + lý thuyết / .md / chi tiết đầy đủ) → duyệt plan →
+viết `docs/firmware/bao_cao_firmware.md` (568 dòng, 7 chương + phụ lục):
+Ch.2 cơ sở lý luận viết mới (LoRa PHY công thức từ Training/02, LoRaWAN
+Class/OTAA/AS923-2 + TTN FUP định lượng từ Training/03, **nguyên lý dò
+khói quang học MAX30105 — chương trống nhất của báo cáo giữa kỳ, giờ có**),
+Ch.3 thiết kế (4 thread + FSM + bảng SMOKE_* + payload B7 canon), Ch.4
+kiểm chứng hardware với **log UART thật** (thay chỗ log dàn dựng của
+report_mid_term), Ch.5 bảng 8 sự cố. Cross-check pass: mọi hằng số khớp
+source (grep đối chiếu), 568 dòng trong khung 450–600. Phạm vi: KHÔNG
+đụng phần web (phiên web có ngữ cảnh riêng; báo cáo chỉ tham chiếu
+PAYLOAD_B7.md). File chưa commit — thuộc đợt commit tiếp theo của user.
+
+### 21:04 ICT — Báo cáo chương WEB: docs/web/bao_cao_web.md (plan-first, chưa commit)
+
+Người dùng yêu cầu file báo cáo phần web ghép vào báo cáo tổng CE224, giữ
+đúng văn phong + khung chương của bao_cao_firmware.md. Đã plan-first qua
+ExitPlanMode, người dùng duyệt, rồi viết `docs/web/bao_cao_web.md` (635
+dòng, đối xứng khung 7 chương + phụ lục A của báo cáo firmware): ch1 tổng
+quan (mermaid luồng hệ thống, bảng 8 yêu cầu, invariant "server chỉ quan
+sát — không tự xóa báo động"); ch2 cơ sở lý luận (MQTT pull vs webhook/
+storage, SSE vs WebSocket vs polling, SQLite WAL, mô hình trạng thái phía
+nhận + stateDiagram latched); ch3 cơ sở kỹ thuật (stack, kiến trúc một
+đường ingest, decoder B7 nguyên văn, DB schema, API+SSE, frontend, security
+.env, Docker); ch4 kiểm chứng VPS (14 mốc + log thật 03:00 + curl thật +
+decoder 4 đường + bảng đã/chưa); ch5 8 sự cố + 5 bài học (tenant-in-topic,
+prebuilt Node 20, clock skew, static-web…); ch6 hướng phát triển; ch7 tham
+khảo; phụ lục lệnh.
+
+Nguyên tắc: CHỈ web — firmware chỉ tham chiếu; mọi log/số liệu là thật từ
+phiên 15/11 (nguồn ghi rõ WORKLOG 02:12–12:35), không tái sử dụng dữ liệu
+fabricated của report_mid_term.md. Sửa file duy nhất: bao_cao_web.md.
+Chưa commit — chờ chỉ thị như các lần trước.
+
+### (15/11) — Review chéo hai báo cáo firmware/web cho báo cáo tổng
+
+Phiên web viết xong docs/web/bao_cao_web.md (635 dòng, 7 chương + phụ
+lục, mirror khung bao_cao_firmware.md). Đọc nguyên văn + đối chiếu:
+payload B7 khớp byte-chrome, cặp invariant đối xứng (còi độc lập mạng ↔
+server chỉ quan sát), 4 chỉ chéo ngược từ web đều đúng vị trí thật
+(firmware mục 2.1/2.2/2.4/3.6), số liệu chung (30s/120s/DevEUI/AS923-2/EN
+54-3) không một con số lệch, log thật hai bên đều có nguồn WORKLOG, lý
+thuyết 2.x hai bên bổ sung không chồng chéo. Kết luận: liền mạch, ghép
+báo cáo tổng được ngay. Ghi chú ghép: cặp invariant là điểm nhấn thiết
+kế; hai file báo cáo chưa commit — đợt commit tiếp theo của user.
