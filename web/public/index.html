@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cháy LoRaWAN — Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <div id="alarm-banner" class="alarm-banner hidden" role="alert">
+    <span class="alarm-icon">🔥</span>
+    <div class="alarm-text">
+      <div class="alarm-title">BÁO ĐỘNG CHÁY</div>
+      <div class="alarm-sub" id="alarm-detail"></div>
+    </div>
+    <button id="sound-btn" class="btn btn-sound" type="button">🔇 Âm thanh: TẮT</button>
+  </div>
+
+  <header>
+    <h1>🔥 Hệ thống báo cháy LoRaWAN</h1>
+    <div id="conn-status" class="conn-status">Đang kết nối…</div>
+  </header>
+
+  <main>
+    <section id="devices" class="devices" aria-label="Thiết bị"></section>
+
+    <section class="panel">
+      <h2 id="chart-title">Nhịp heartbeat</h2>
+      <div class="chart-wrap"><canvas id="hb-chart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h2>Uplink gần đây <span id="uplink-sub" class="sub"></span></h2>
+      <div class="table-wrap">
+        <table id="uplinks-table">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Thiết bị</th>
+              <th>Loại</th>
+              <th>Payload</th>
+              <th>Counter</th>
+              <th>RSSI</th>
+              <th>SNR</th>
+            </tr>
+          </thead>
+          <tbody id="uplinks-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    CE224 — nhóm 4 · Payload schema <strong>B7</strong> (docs/web/PAYLOAD_B7.md) ·
+    Dữ liệu: TTN MQTT pull (docs/web/TTN_INTEGRATION.md)
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

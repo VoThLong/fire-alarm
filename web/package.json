@@ -1,0 +1,19 @@
+{
+  "name": "fire-alarm-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Web server + dashboard cho hệ thống báo cháy LoRaWAN (CE224)",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.2.0",
+    "dotenv": "^17.0.1",
+    "express": "^5.1.0",
+    "mqtt": "^5.14.0"
+  }
+}

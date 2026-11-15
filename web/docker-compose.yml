@@ -1,0 +1,21 @@
+services:
+  web:
+    build: .
+    container_name: firealarm-web
+    restart: unless-stopped
+    env_file:
+      # required: false để container vẫnboot được (app tự log cảnh báo);
+      # nhưng production PHẢI có .env với TTN_APP_API_KEY — xem docs/web/DEPLOY.md
+      - path: .env
+        required: false
+    ports:
+      # Production: HTTP :80 -> container :3000 (port 80 đã mở trên firewalld + cloud firewall)
+      # Khi có domain và đặt sau nginx (docs/web/DEPLOY.md), đổi thành "127.0.0.1:3000:3000"
+      - "80:3000"
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

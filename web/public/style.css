@@ -1,0 +1,152 @@
+/* Dashboard báo cháy LoRaWAN — theme tối, alarm đỏ nhấp nháy */
+
+:root {
+  --bg: #0f1216;
+  --panel: #171c23;
+  --border: #262d37;
+  --text: #e6e9ee;
+  --muted: #8b94a3;
+  --red: #e5484d;
+  --green: #46a758;
+  --blue: #3e63dd;
+  --orange: #f5a524;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---- Banner báo động ---- */
+.alarm-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #7f1d1d, #b91c1c, #7f1d1d);
+  border-bottom: 2px solid var(--red);
+  animation: alarm-blink 1s step-end infinite;
+}
+.alarm-banner.hidden { display: none; }
+.alarm-icon { font-size: 40px; }
+.alarm-title { font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+.alarm-sub { color: #fecaca; font-size: 14px; }
+@keyframes alarm-blink {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(0.55); }
+}
+
+/* ---- Header / footer ---- */
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 18px 20px 6px;
+}
+h1 { font-size: 20px; margin: 0; }
+.conn-status { font-size: 13px; color: var(--muted); }
+.conn-status.live { color: var(--green); }
+.conn-status.down { color: var(--orange); }
+
+footer {
+  padding: 20px;
+  color: var(--muted);
+  font-size: 12.5px;
+  border-top: 1px solid var(--border);
+}
+
+main { padding: 12px 20px 0; max-width: 1100px; margin: 0 auto; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+
+/* ---- Thẻ thiết bị ---- */
+.devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.device-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--muted);
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.device-card.selected { outline: 2px solid var(--blue); }
+.device-card h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.device-meta { color: var(--muted); font-size: 13px; }
+.device-eui { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.chip.online  { background: rgba(70, 167, 88, 0.16);  color: var(--green); }
+.chip.offline { background: rgba(139, 148, 163, 0.16); color: var(--muted); }
+.chip.alarm   { background: rgba(229, 72, 77, 0.22);   color: var(--red); animation: alarm-blink 1s step-end infinite; }
+
+.chip.kind-heartbeat   { background: rgba(62, 99, 221, 0.18);  color: var(--blue); }
+.chip.kind-alarm_start { background: rgba(229, 72, 77, 0.22);  color: var(--red); }
+.chip.kind-alarm_clear { background: rgba(70, 167, 88, 0.18);  color: var(--green); }
+.chip.kind-decode_error{ background: rgba(245, 165, 36, 0.18); color: var(--orange); }
+
+.device-card.state-alarm  { border-left-color: var(--red); }
+.device-card.state-online { border-left-color: var(--green); }
+
+.device-alarm-line { margin-top: 8px; color: var(--red); font-weight: 700; font-size: 13.5px; }
+
+.empty {
+  background: var(--panel);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+  grid-column: 1 / -1;
+}
+
+/* ---- Panel chart / bảng ---- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.chart-wrap { height: 220px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+td.hex { font-family: ui-monospace, monospace; }
+td.muted { color: var(--muted); }
+tr.kind-alarm_start td { background: rgba(229, 72, 77, 0.08); }
+
+/* ---- Nút ---- */
+.btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  cursor: pointer;
+  margin-left: auto;
+}
+.btn:hover { background: rgba(0, 0, 0, 0.45); }
+.btn-sound.on { border-color: var(--green); color: #bbf7d0; }
