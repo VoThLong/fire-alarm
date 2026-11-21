@@ -24,9 +24,9 @@
 		reg = <0x57>;
 		acq-mode = "multi-led";
 		led-slot = <1 2 0 0>;
-		led-pa = [ 24 24 00 ];
+		led-pa = [ 4f 4f 00 ];
 		smp-ave = <4>;
-		adc-rge = <4096>;
+		adc-rge = <2048>;
 		smp-sr = <100>;
 		led-pw = <411>;
 		fifo-rollover-en;

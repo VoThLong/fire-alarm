@@ -21,11 +21,11 @@
 #define SMOKE_POLL_MS        40
 #define SMOKE_LOG_DIV        25	/* ~1 s at the 25 Hz effective rate */
 #define SMOKE_BASELINE_DIV   256	/* EMA alpha ~1/256, tau ~10 s */
-#define SMOKE_RISE_NUM       2	/* alarm level = baseline + baseline/2 */
-#define SMOKE_DELTA_MIN      300	/* floor for near-zero clean-air counts */
-#define SMOKE_CLEAR_DIV      8	/* clear level = baseline + baseline/8 */
-#define SMOKE_SUSTAIN_MS     2500	/* level must hold this long */
-#define SMOKE_CLEAR_MS       8000	/* and quiet must hold this long */
+#define SMOKE_RISE_NUM       5	/* alarm level = baseline + baseline/5 (+20%) */
+#define SMOKE_DELTA_MIN      80	/* floor for near-zero clean-air counts */
+#define SMOKE_CLEAR_DIV      10	/* clear level = baseline + baseline/10 (+10%) */
+#define SMOKE_SUSTAIN_MS     1200	/* level must hold this long (1.2 s) */
+#define SMOKE_CLEAR_MS       5000	/* and quiet must hold this long (5 s) */
 #define SMOKE_FAST_MULT      4	/* instant trip at baseline*4 + FAST_ABS */
 #define SMOKE_FAST_ABS       20000UL
 
@@ -129,7 +129,11 @@ static void smoke_thread_entry(void *p1, void *p2, void *p3)
 					alarm_event(true);
 				}
 			} else {
-				over_ms = 0;
+				if (over_ms >= SMOKE_POLL_MS) {
+					over_ms -= SMOKE_POLL_MS;
+				} else {
+					over_ms = 0;
+				}
 			}
 		} else {
 			if (primary <= baseline + baseline / SMOKE_CLEAR_DIV) {
@@ -142,7 +146,11 @@ static void smoke_thread_entry(void *p1, void *p2, void *p3)
 					baseline = primary;
 				}
 			} else {
-				under_ms = 0;
+				if (under_ms >= SMOKE_POLL_MS) {
+					under_ms -= SMOKE_POLL_MS;
+				} else {
+					under_ms = 0;
+				}
 			}
 		}
 
